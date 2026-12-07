@@ -53,5 +53,27 @@ class TestEndpointBorrador(unittest.TestCase):
                 self.assertEqual(e.exception.status_code, 403)
 
 
+class TestLeerBase(unittest.TestCase):
+    def conexion(self, con_tabla):
+        def abrir():
+            import sqlite3
+            conn = sqlite3.connect(":memory:"); conn.row_factory = sqlite3.Row
+            if con_tabla:
+                conn.execute("CREATE TABLE base_conocimiento (id, tema, pregunta, respuesta, escalar_a_asesor)")
+                conn.execute("INSERT INTO base_conocimiento VALUES ('KB-99', 'Prueba', '¿Algo?', 'Sí.', 'Sí')")
+            return conn
+        return abrir
+
+    def test_lee_la_tabla_de_la_base_de_datos(self):
+        with mock.patch.object(api, "get_connection", self.conexion(True)):
+            base, origen = api.leer_base()
+        self.assertEqual((origen, [e.id for e in base], base[0].escalar), ("tabla base_conocimiento", ["KB-99"], True))
+
+    def test_sin_tabla_usa_el_csv_de_contenidos(self):
+        with mock.patch.object(api, "get_connection", self.conexion(False)):
+            base, origen = api.leer_base()
+        self.assertEqual((origen, len(base)), ("csv de Contenidos", 34))
+
+
 if __name__ == "__main__":
     unittest.main()

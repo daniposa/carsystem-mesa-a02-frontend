@@ -72,7 +72,7 @@ Brayan y Santiago hicieron juntos todo el trabajo del frontend. Los commits sali
 |---|---|---|
 | Panel de campañas: 5 campañas con ROAS, costo máximo por venta (umbral 12,4 particulares / 6,2 talleres) y escenario con 20 % menos de inversión | 8 · Marketing digital (reto de inversión) | `73d8952` (subido por Daniela) · `docs/evidencias/panel-campanas-v2.xlsx`, `backend/data/campanas.csv` |
 | Cartera RFM en 4 segmentos y regla de precio con margen mínimo 25 % y descuentos 5/3/5/0 % | 8 · E-Commerce (regla por segmento) | `a44124f` (subido por Daniela) · `docs/evidencias/cartera-rfm-carsystem.xlsx`, `docs/evidencias/marketing.md` |
-| Base de conocimiento probada: 31 preguntas + 3 reglas contra la manipulación | 8 · Contenidos (base de conocimiento) | `73d8952` (subido por Daniela) · `backend/data/marketing/base-conocimiento-probada.xlsx`, `backend/data/marketing/base_conocimiento.csv` |
+| Base de conocimiento probada: 31 preguntas + 3 reglas contra la manipulación | 8 · Contenidos (base de conocimiento) | `73d8952` (subido por Daniela) · `backend/data/marketing/base-conocimiento-probada.xlsx`, `backend/data/base_conocimiento.csv` (cargado en la tabla `base_conocimiento`) |
 | Escenarios de Make: seguimiento (máx. 2 mensajes, SALIR) y alerta de ROAS | 8 · Marketing digital | _Pendiente: capturas en `docs/evidencias/marketing/make/`_ |
 | Informe de negocio: lectura del tablero, conversión por segmento y recomendación de Marketing | Informe de negocio | _Pendiente: `docs/negocio.md`_ |
 | Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | _Pendiente: imágenes en `docs/evidencias/` y enlaces de Canva en `docs/negocio.md`_ |

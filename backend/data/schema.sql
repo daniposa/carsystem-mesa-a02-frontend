@@ -161,6 +161,21 @@ CREATE TABLE publicaciones (
     mensajes_directos INTEGER
 );
 
+-- Base de conocimiento de Contenidos (data/base_conocimiento.csv): única fuente del
+-- asistente de PQR. KB-01..KB-19 generales, KB-20..KB-31 una ficha por referencia,
+-- SEG-01..SEG-03 reglas contra la manipulación.
+CREATE TABLE base_conocimiento (
+    id               TEXT PRIMARY KEY,
+    tema             TEXT NOT NULL,
+    pregunta         TEXT NOT NULL,
+    respuesta        TEXT NOT NULL,
+    palabras_clave   TEXT,
+    sku              TEXT REFERENCES productos(sku),   -- solo en las fichas KB-20..KB-31
+    fuente           TEXT,
+    estado           TEXT,
+    escalar_a_asesor TEXT NOT NULL CHECK (escalar_a_asesor IN ('Sí','No'))
+);
+
 CREATE TABLE pqr (
     pqr_id          TEXT PRIMARY KEY,
     fecha           TEXT,

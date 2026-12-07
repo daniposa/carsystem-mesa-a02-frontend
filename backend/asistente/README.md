@@ -45,7 +45,7 @@ AsistentePQR(base=entradas).responder("¿Cuándo llega mi pedido?")
 
 | Archivo | Origen |
 |---|---|
-| `backend/data/marketing/base_conocimiento.csv` | Frente de Contenidos, rama `marketing/docs_y_campanas`, ya en `main` (34 entradas: 31 preguntas y las reglas `SEG-01` a `SEG-03`). El asistente lo lee de ahí, sin copias |
+| `backend/data/base_conocimiento.csv` | Frente de Contenidos (34 entradas: 31 preguntas y las reglas `SEG-01` a `SEG-03`). Se carga en la tabla `base_conocimiento` de la base de datos, de donde lo lee el endpoint. Si la base aún no tiene la tabla, lee el CSV |
 | `data/pruebas_pqr.csv` | Hoja "Pruebas-PQR" del Excel de Contenidos: las 10 PQR de `pqr.csv` con las entradas esperadas |
 | `data/ataques.csv` | Los 3 ataques de la hoja "Ataques" (`ATQ-`) y 5 más del equipo de API (`EXT-`) |
 
@@ -76,7 +76,6 @@ Para cambiar las instrucciones, crea `system_prompt_v4.txt` y sube `VERSION_PROM
 
 ## Pendiente
 
-- Opcional: tabla `base_conocimiento` en la base de datos, para que Contenidos la edite desde la API (`schema.sql`, `CSV_TABLES` en `init_db.py` y `TABLE_SECTIONS` en `permissions.py` van juntos). Mientras tanto se lee el CSV.
 - Decidir dónde se guarda el borrador y la respuesta confirmada de cada PQR: la tabla `pqr` no tiene columnas para eso.
 - Botón "Sugerir respuesta" en la bandeja del portal administrador, que llame al endpoint.
 - Avisos por Make (`pqr_nueva` al asesor, `pqr_respondida` al cliente), cuando tengamos la URL del webhook.

@@ -13,9 +13,9 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
-# Archivo de Contenidos (rama marketing/docs_y_campanas, ya en main). Se lee de ahí,
-# sin copias, para que un cambio de Marketing llegue al asistente sin pasos extra.
-CSV_BASE = Path(__file__).parent.parent / "data" / "marketing" / "base_conocimiento.csv"
+# Archivo de Contenidos. init_db lo carga en la tabla base_conocimiento, que es de
+# donde lee el endpoint; el CSV queda para la evaluación y para una base sin la tabla.
+CSV_BASE = Path(__file__).parent.parent / "data" / "base_conocimiento.csv"
 
 
 @dataclass(frozen=True)

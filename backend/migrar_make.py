@@ -1,7 +1,7 @@
-"""Actualiza una base ya creada para los avisos a Make, sin borrar nada.
+"""Actualiza una base ya creada para Make y el asistente de PQR, sin borrar nada.
 
-Agrega clientes.correo (con los correos de prueba de data/clientes.csv) y la tabla
-campanas_enlaces (desde data/campanas_enlaces.csv). Se puede correr varias veces.
+Agrega clientes.correo (con los correos de prueba de data/clientes.csv) y las tablas
+campanas_enlaces y base_conocimiento (desde sus CSV en data/). Se puede correr varias veces.
 Hace falta en el servidor porque init_db --force recarga usuarios y borra contraseñas.
 
 Desde backend/, con la API detenida:  .venv/bin/python migrar_make.py
@@ -25,12 +25,13 @@ def migrar(conn: sqlite3.Connection) -> list[str]:
         correos = [(r["correo"], r["cliente_id"]) for r in csv.DictReader(f) if r.get("correo")]
     conn.executemany("UPDATE clientes SET correo = ? WHERE cliente_id = ? AND correo IS NULL", correos)
 
-    existe = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='campanas_enlaces'").fetchone()
-    if not existe:
-        # La definición sale de schema.sql, para no tener dos versiones de la tabla.
-        ddl = re.search(r"CREATE TABLE campanas_enlaces \(.*?\n\);", SCHEMA_FILE.read_text(encoding="utf-8"), re.S)
-        conn.execute(ddl.group(0))
-        hecho.append(f"tabla campanas_enlaces creada con {load_csv(conn, 'campanas_enlaces')} filas")
+    for tabla in ("campanas_enlaces", "base_conocimiento"):
+        existe = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?", (tabla,)).fetchone()
+        if not existe:
+            # La definición sale de schema.sql, para no tener dos versiones de la tabla.
+            ddl = re.search(rf"CREATE TABLE {tabla} \(.*?\n\);", SCHEMA_FILE.read_text(encoding="utf-8"), re.S)
+            conn.execute(ddl.group(0))
+            hecho.append(f"tabla {tabla} creada con {load_csv(conn, tabla)} filas")
     return hecho or ["nada que hacer: la base ya estaba actualizada"]
 
 
