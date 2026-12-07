@@ -19,7 +19,7 @@ class AsistenteFalso:
         if not pregunta.strip():
             raise ValueError("vacía")
         return {"respuesta": "ok", "fuentes": ["KB-09"], "requiere_asesor": False,
-                "en_contexto": True, "motivo": None, "version_prompt": "v2"}
+                "en_contexto": True, "urgencia": "baja", "motivo": None, "version_prompt": "v3"}
 
 
 class TestEndpointBorrador(unittest.TestCase):

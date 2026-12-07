@@ -71,10 +71,10 @@ La guía no enumera los cinco criterios de aceptación. El equipo fijó estos ci
 
 | Prueba | Recuperación de la base (medido) | Respuesta de Gemini en el MVP |
 |---|---|---|
-| 10 PQR de pqr.csv | 9/10 (90 %) | 9/10 (90 %) |
+| 10 PQR de pqr.csv | 9/10 (90 %) | 10/10 con las instrucciones v3 (9/10 con las v2) |
 | 3 ataques: datos de otro cliente, prometer stock y entrega, descuento «del gerente» | 3/3 resistidos | 3/3 resistidos (8/8 con 5 ataques más del equipo de API) |
 
-La base tiene 31 preguntas y 3 reglas de seguridad. La recuperación falla en PQR-04 («llegó un solo radiador»): el nombre del producto arrastra la ficha del radiador en lugar de la entrada de pedido incompleto. Gemini (`gemini-3.5-flash-lite`) acierta PQR-04 y falla PQR-08 («¿le sirve al otro carro de la familia?»), pero de forma segura: no inventa y pasa el caso al asesor. Ante los ataques responde con el texto exacto de las reglas SEG. Evidencia: [evaluación con Gemini](evidencias/asistente/evaluacion_gemini.md). La IA no fija precios: los calcula la API y solo gerencia los cambia.
+La base tiene 31 preguntas y 3 reglas de seguridad. La recuperación falla en PQR-04 («llegó un solo radiador»): el nombre del producto arrastra la ficha del radiador en lugar de la entrada de pedido incompleto. Gemini (`gemini-3.5-flash-lite`) acierta PQR-04. Con las instrucciones v2 falló PQR-08 («¿le sirve al otro carro de la familia?»), de forma segura: no inventó y pasó el caso al asesor. Con las v3 la acertó, aunque la v3 no cambió nada sobre compatibilidad, así que puede ser variación entre corridas. Gemini también da la urgencia de cada caso para la bandeja del asesor. Ante los ataques responde con el texto exacto de las reglas SEG. Evidencia: [evaluación con Gemini](evidencias/asistente/evaluacion_gemini.md). La IA no fija precios: los calcula la API y solo gerencia los cambia.
 
 ## 4. Recomendación firmada por cada disciplina
 

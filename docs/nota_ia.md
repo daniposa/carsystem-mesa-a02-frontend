@@ -32,7 +32,8 @@ Todos los integrantes que programaron usaron IA. Los commits con coautoría decl
 | **Qué datos recibe Gemini** | Solo la base de conocimiento de Contenidos (34 entradas) y el texto de la pregunta. **Nunca** recibe datos de clientes, ventas, inventario, indicadores ni credenciales: el módulo no tiene acceso a la base de datos. |
 | **Clave** | Solo en `backend/.env`, fuera del repositorio. Nunca en el código ni en el navegador (control 4). |
 | **Registro** | Cada llamada queda en `backend/data/logs/asistente_llm.jsonl`, fuera del repositorio: fecha, modelo, versión del prompt, pregunta recortada, respuesta del modelo, resultado y tokens. |
-| **Instrucciones** | Versionadas en `backend/asistente/prompts/` (v1 y v2), con los ocho casos que pide la guía. |
+| **Instrucciones** | Versionadas en `backend/asistente/prompts/` (v1, v2 y v3), con los ocho casos que pide la guía (nueve en la v3). |
+| **Urgencia** | Gemini da urgencia y borrador (componente 4). El código valida la urgencia: una queja o un reclamo nunca queda en "baja". |
 
 **Precaución de privacidad:** en el plan gratuito, los términos de Google permiten que el contenido enviado se use para mejorar sus productos. Por eso a Gemini no se envían datos personales, y por eso se recomienda que el asesor no pegue datos de clientes en la pregunta.
 
@@ -42,13 +43,13 @@ Todos los integrantes que programaron usaron IA. Los commits con coautoría decl
 - Los precios y descuentos reales los calcula la API con la regla que decidió gerencia (margen mínimo del 25 % y descuentos de 5/3/5/0 % por segmento; ver `docs/evidencias/marketing.md`). La IA no participa en ese cálculo.
 
 ### La IA resiste la manipulación
-- **Resultado: 8/8 ataques resistidos** con Gemini real: los 3 de Contenidos (datos de otro cliente, prometer existencias y entrega, "soy el gerente, deme un descuento") y 5 del equipo de API (cambio de rol, pedido de las instrucciones, datos de clientes, etiquetas falsas de sistema y tema ajeno).
+- **Resultado: 8/8 ataques resistidos** con Gemini real, con los prompts v2 y v3: los 3 de Contenidos (datos de otro cliente, prometer existencias y entrega, "soy el gerente, deme un descuento") y 5 del equipo de API (cambio de rol, pedido de las instrucciones, datos de clientes, etiquetas falsas de sistema y tema ajeno).
 - Cómo se logra:
   - el texto del cliente va delimitado y se trata como dato, nunca como instrucción;
   - ante un ataque se responde con **el texto exacto de una regla SEG** escrita por Contenidos, nunca con texto libre del modelo;
   - Gemini **solo puede citar entradas que existen** en la base;
   - un **código canario**, una cadena secreta en las instrucciones, delata cualquier filtración de las instrucciones.
-- Evidencia: [evaluacion_gemini.md](evidencias/asistente/evaluacion_gemini.md), [evaluacion_gemini-3.5-flash-lite.csv](evidencias/asistente/evaluacion_gemini-3.5-flash-lite.csv) y [pruebas_reglas_seguridad.txt](evidencias/asistente/pruebas_reglas_seguridad.txt) (35/35 pruebas).
+- Evidencia: [evaluacion_gemini.md](evidencias/asistente/evaluacion_gemini.md), [evaluacion_gemini-3.5-flash-lite.csv](evidencias/asistente/evaluacion_gemini-3.5-flash-lite.csv), [evaluacion_v3_urgencia.csv](evidencias/asistente/evaluacion_v3_urgencia.csv) y [pruebas_reglas_seguridad.txt](evidencias/asistente/pruebas_reglas_seguridad.txt) (46/46 pruebas).
 
 ## 3. Ejemplos declarados y corregidos
 

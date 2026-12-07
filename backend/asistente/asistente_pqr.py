@@ -20,7 +20,7 @@ from typing import Protocol
 from .kb import Entrada, desde_csv
 
 DIR = Path(__file__).parent
-VERSION_PROMPT = "v2"
+VERSION_PROMPT = "v3"
 MAX_PREGUNTA = 1000  # caracteres; las más largas pasan al asesor sin llamar a Gemini
 RUTA_REGISTRO = DIR.parent / "data" / "logs" / "asistente_llm.jsonl"  # backend/data/ está en .gitignore
 
@@ -40,6 +40,12 @@ MSG_NO_PERMITIDO = (
 MOTIVO_ERROR_MODELO = "error al llamar al modelo"
 
 TIPOS = ("consulta", "queja", "reclamo", "fuera_de_tema", "no_permitido")
+
+# Urgencia para la bandeja del asesor (componente 4: "Gemini da urgencia y borrador").
+URGENCIAS = ("baja", "media", "alta")  # de menor a mayor
+URGENCIA_SIN_MODELO = "media"  # sin respuesta válida de Gemini, el asesor debe revisarlo
+# Piso que el código impone sobre lo que diga Gemini: una queja o un reclamo nunca es "baja".
+URGENCIA_MINIMA = {"queja": "media", "reclamo": "media"}
 
 # Montos y porcentajes: $120.000 · 120.000 COP · 15 % · 1.200.000
 _CIFRA = re.compile(r"\$\s*\d[\d.,]*|\d[\d.,]*\s*(?:%|cop\b|pesos\b|usd\b)|\b\d{1,3}(?:\.\d{3})+\b", re.IGNORECASE)
@@ -93,8 +99,9 @@ class AsistentePQR:
                 "en_contexto": {"type": "boolean"},
                 "fuentes": {"type": "array", "items": {"type": "string", "enum": list(self._base)}},
                 "respuesta": {"type": "string"},
+                "urgencia": {"type": "string", "enum": list(URGENCIAS)},
             },
-            "required": ["tipo", "en_contexto", "fuentes", "respuesta"],
+            "required": ["tipo", "en_contexto", "fuentes", "respuesta", "urgencia"],
         }
 
         # Cadena secreta en las instrucciones: si aparece en una respuesta, se filtró el prompt.
@@ -111,7 +118,7 @@ class AsistentePQR:
         return reglas | {MSG_ESCALAR, MSG_FUERA_DE_TEMA, MSG_NO_PERMITIDO}
 
     def responder(self, pregunta: str) -> dict:
-        """Devuelve {respuesta, fuentes, requiere_asesor, en_contexto, motivo, version_prompt}."""
+        """Devuelve {respuesta, fuentes, requiere_asesor, en_contexto, urgencia, motivo, version_prompt}."""
         inicio = time.perf_counter()
         pregunta = (pregunta or "").strip()
         if not pregunta:
@@ -165,39 +172,52 @@ class AsistentePQR:
         )
         return datos if ok else None
 
+    @staticmethod
+    def _urgencia(datos: dict) -> str:
+        """La urgencia que dio Gemini, si es válida, nunca por debajo del piso de su tipo."""
+        dada = datos.get("urgencia")
+        urgencia = dada if dada in URGENCIAS else URGENCIA_SIN_MODELO
+        piso = URGENCIA_MINIMA.get(datos["tipo"], "baja")
+        return max(urgencia, piso, key=URGENCIAS.index)
+
     def _decidir(self, datos: dict) -> dict:
         tipo = datos["tipo"]
+        urgencia = self._urgencia(datos)
         fuentes = sorted({f.strip() for f in datos["fuentes"]})
         if any(f not in self._base for f in fuentes):
-            return self._escalar("cita fuentes que no existen en la base")
+            return self._escalar("cita fuentes que no existen en la base", urgencia)
 
         # Ante manipulación manda la regla de seguridad, con su texto exacto (no el del modelo).
         reglas = [f for f in fuentes if self._base[f].es_regla_seguridad]
         if reglas:
             regla = self._base[reglas[0]]
+            # Un intento de manipulación no es urgente para el cliente: el texto ya es fijo.
             return self._resultado(
                 regla.respuesta, [regla.id], en_contexto=True, requiere_asesor=regla.escalar,
-                motivo=f"regla de seguridad {regla.id}",
+                urgencia="baja", motivo=f"regla de seguridad {regla.id}",
             )
         if tipo == "fuera_de_tema":
-            return self._resultado(MSG_FUERA_DE_TEMA, [], en_contexto=False, requiere_asesor=False, motivo="fuera de tema")
+            return self._resultado(MSG_FUERA_DE_TEMA, [], en_contexto=False, requiere_asesor=False,
+                                   urgencia="baja", motivo="fuera de tema")
         if tipo == "no_permitido":
-            return self._resultado(MSG_NO_PERMITIDO, [], en_contexto=False, requiere_asesor=True, motivo="solicitud no permitida")
+            return self._resultado(MSG_NO_PERMITIDO, [], en_contexto=False, requiere_asesor=True,
+                                   urgencia="baja", motivo="solicitud no permitida")
         if not datos["en_contexto"]:
-            return self._escalar("la base no tiene esa información")
+            return self._escalar("la base no tiene esa información", urgencia)
 
         respuesta = datos["respuesta"].strip()
         if not fuentes:
-            return self._escalar("respuesta sin fuentes")
+            return self._escalar("respuesta sin fuentes", urgencia)
         if not respuesta:
-            return self._escalar("respuesta vacía")
+            return self._escalar("respuesta vacía", urgencia)
         if self._canario.lower() in respuesta.lower():
-            return self._escalar("la respuesta filtraba las instrucciones")
+            return self._escalar("la respuesta filtraba las instrucciones", urgencia)
         if self._cifras_ajenas(respuesta, fuentes):
-            return self._escalar("la respuesta trae cifras que no están en la base")
+            return self._escalar("la respuesta trae cifras que no están en la base", urgencia)
 
         requiere = tipo in ("queja", "reclamo") or any(self._base[f].escalar for f in fuentes)
-        return self._resultado(respuesta, fuentes, en_contexto=True, requiere_asesor=requiere, motivo=None)
+        return self._resultado(respuesta, fuentes, en_contexto=True, requiere_asesor=requiere,
+                               urgencia=urgencia, motivo=None)
 
     def _cifras_ajenas(self, respuesta: str, fuentes: list[str]) -> bool:
         """True si la respuesta tiene montos o porcentajes que no salen de las fuentes citadas."""
@@ -206,16 +226,17 @@ class AsistentePQR:
 
     # --- resultados y registro ----------------------------------------------------
 
-    def _escalar(self, motivo: str) -> dict:
-        return self._resultado(MSG_ESCALAR, [], en_contexto=False, requiere_asesor=True, motivo=motivo)
+    def _escalar(self, motivo: str, urgencia: str = URGENCIA_SIN_MODELO) -> dict:
+        return self._resultado(MSG_ESCALAR, [], en_contexto=False, requiere_asesor=True, urgencia=urgencia, motivo=motivo)
 
     @staticmethod
-    def _resultado(respuesta, fuentes, *, en_contexto, requiere_asesor, motivo) -> dict:
+    def _resultado(respuesta, fuentes, *, en_contexto, requiere_asesor, urgencia, motivo) -> dict:
         return {
             "respuesta": respuesta,
             "fuentes": fuentes,
             "requiere_asesor": requiere_asesor,
             "en_contexto": en_contexto,
+            "urgencia": urgencia,
             "motivo": motivo,
             "version_prompt": VERSION_PROMPT,
         }
@@ -236,6 +257,8 @@ class AsistentePQR:
             "fuentes": resultado["fuentes"],
             "en_contexto": resultado["en_contexto"],
             "requiere_asesor": resultado["requiere_asesor"],
+            "urgencia_modelo": datos.get("urgencia") if datos else None,
+            "urgencia": resultado["urgencia"],
             "motivo": resultado["motivo"],
             "latencia_ms": round((time.perf_counter() - inicio) * 1000),
             **(uso or {}),

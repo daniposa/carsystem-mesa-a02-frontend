@@ -50,6 +50,7 @@ class BorradorOut(BaseModel):
     fuentes: list[str]
     requiere_asesor: bool
     en_contexto: bool
+    urgencia: str  # "alta", "media" o "baja": orden de atención en la bandeja
     motivo: str | None
     version_prompt: str
 
