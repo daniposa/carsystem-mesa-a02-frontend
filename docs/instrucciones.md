@@ -10,7 +10,32 @@ No hace falta instalar nada para probar el MVP:
 | Portal administrador | https://18-214-36-199.sslip.io/carsystem-admin.html |
 | Documentación de la API | https://18-214-36-199.sslip.io/docs |
 
-Los pasos siguientes son para levantarlo en local.
+## Arranque rápido en local
+
+Requisito: Python 3.10 o superior. En Windows, al instalarlo desde [python.org](https://www.python.org/downloads/), marque **"Add python.exe to PATH"** en la primera pantalla.
+
+| Sistema | Cómo arrancar |
+|---|---|
+| Windows | Doble clic en `backend\iniciar.bat`, o `py backend\iniciar.py` |
+| macOS / Linux | `./backend/iniciar.sh`, o `python3 backend/iniciar.py` |
+
+El script hace todo en orden, y la segunda vez solo levanta la API:
+
+1. Crea el entorno virtual `backend/.venv`.
+2. Instala las dependencias, solo cuando cambia `requirements.txt`.
+3. Crea `backend/.env` con una `SECRET_KEY` propia.
+4. Crea la base y carga los CSV si falta o está vacía. Nunca borra datos: una tabla con filas no se toca.
+5. Levanta la API en http://127.0.0.1:8000.
+
+Opciones: `--puerto 8001`, `--recargar` (reinicia al guardar cambios), `--abrir` (abre el navegador), `--reinstalar` (dependencias). Para detenerla: `Ctrl+C`.
+
+Para las sugerencias de Gemini, ponga su clave en `backend/.env` (`GEMINI_API_KEY=`). Sin ella, todo funciona igual, salvo esas sugerencias.
+
+> En Windows, si `python` abre la Microsoft Store, use `py` o el doble clic en `iniciar.bat`.
+
+## Paso a paso (manual)
+
+Los pasos siguientes hacen lo mismo que el script, uno por uno.
 
 Todos los comandos se ejecutan desde la carpeta `backend/`:
 

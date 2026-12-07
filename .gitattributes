@@ -1,0 +1,3 @@
+# Scripts de arranque: Windows necesita CRLF en .bat; sh necesita LF.
+*.bat text eol=crlf
+*.sh  text eol=lf

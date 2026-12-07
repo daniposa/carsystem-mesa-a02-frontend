@@ -3,6 +3,7 @@
 Usage:
     python init_db.py            # creates data/carsystem.db (fails if it exists)
     python init_db.py --force    # deletes and recreates it
+    python init_db.py --prepare  # creates it if missing, or loads the CSVs into empty tables
 
 The server also runs this automatically at startup when the database is missing.
 
@@ -192,10 +193,59 @@ def create_database(db_path: Path = DB_PATH) -> None:
     print(f"Created {db_path}")
 
 
+def _row_count(conn: sqlite3.Connection, table: str) -> int:
+    return conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+
+
+def prepare_database(db_path: Path = DB_PATH) -> None:
+    """Leave a usable database at db_path without losing data. Used by iniciar.py.
+
+    - Missing, zero-byte or without tables: builds it from schema.sql and the CSVs.
+    - Otherwise: brings it up to date (upgrade_database) and loads the CSV of each table
+      that is empty, so a table with rows (users with passwords, for example) is never touched.
+    """
+    if db_path.exists() and db_path.stat().st_size > 0:
+        conn = sqlite3.connect(db_path)
+        has_tables = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' LIMIT 1").fetchone()
+        if has_tables:
+            try:
+                conn.execute("PRAGMA foreign_keys = ON")
+                with conn:  # one transaction: either every empty table loads or none does
+                    for change in upgrade_database(conn):
+                        print(f"updated         {change}")
+                    for table in CSV_TABLES:
+                        if _row_count(conn, table) == 0:
+                            print(f"{table:15} {load_csv(conn, table):5} rows (was empty)")
+                    sync_product_images(conn)
+                problems = conn.execute("PRAGMA foreign_key_check").fetchall()
+                if problems:
+                    raise ValueError(f"foreign key problems: {problems}")
+            finally:
+                conn.close()
+            print(f"Database ready: {db_path}")
+            return
+        conn.close()
+        print(f"{db_path} has no tables: building it again")
+    db_path.unlink(missing_ok=True)
+    create_database(db_path)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--force", action="store_true", help="delete the database first if it exists")
+    parser.add_argument(
+        "--prepare", action="store_true",
+        help="create the database if missing, or load the CSVs into its empty tables (never deletes data)",
+    )
     args = parser.parse_args()
+
+    if args.prepare and not args.force:
+        try:
+            prepare_database(DB_PATH)
+        except (sqlite3.Error, ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
+        return 0
 
     if DB_PATH.exists():
         if not args.force:
