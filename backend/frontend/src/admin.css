@@ -464,3 +464,5 @@ main{padding:24px 28px 56px}
   .cmd,.pulse,main{grid-column:1}.cmd{position:static;flex-wrap:wrap;height:auto;padding:8px 14px}.pulse{grid-template-columns:repeat(2,1fr)}
   .ctrl,.g-4,.g-3,.g-2,.g-21,.g-12,.ctrl>.col3{grid-template-columns:1fr}.kpis5{grid-template-columns:1fr 1fr}
 }
+/* Chat web: respuesta propuesta por Gemini que revisa el asesor */
+.draft-in{height:auto;min-height:130px;padding:10px 12px;line-height:1.45;resize:vertical}

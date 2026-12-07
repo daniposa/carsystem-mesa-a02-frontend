@@ -23,6 +23,12 @@ Entrega consolidada de diseño aprobado. Base HTML/CSS/JS de los dos diseños se
 - Continuar con cotización, reserva, cierre, despacho y entrega; comprobar inventario e indicadores.
 - Reiniciar demo elimina los datos de prueba compartidos; usar solo cuando se quiera comenzar nuevamente.
 
+### Chat con aprobación del asesor
+- En comercial, abrir el asistente, elegir **Escribir una pregunta**, autorizar la Ley 1581 y preguntar, por ejemplo, "¿Puedo pagar con tarjeta?".
+- En administrativo, ingresar como asesor, abrir #bandeja → **Chat web**, elegir la pregunta y aprobar, editar o descartar la sugerencia de Gemini. La bandeja se actualiza sola cada 20 s.
+- En comercial, la respuesta aparece en el chat en menos de 10 s, firmada por el asesor. Si el asistente estaba cerrado, avisa con un mensaje emergente.
+- La conversación queda en el navegador (`localStorage`, clave `carsystem-chat`): al volver, "Escribir una pregunta" muestra las preguntas anteriores.
+
 ## Acceso por roles
 El catálogo (`#catalogo`), el inicio, el seguimiento y las preguntas frecuentes son abiertos: no piden cuenta.
 

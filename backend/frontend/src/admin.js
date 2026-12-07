@@ -84,7 +84,7 @@ function kpiCard(k) {
 // ---------- Acceso a la API ----------
 // Resource -> rol_permiso section the backend checks to read it (mirror of permissions.py).
 const READ_SECTION = {
-  clientes:'bandeja', cotizaciones:'bandeja', ventas:'bandeja', interacciones:'bandeja', pqr:'bandeja', solicitudes:'bandeja', respuestas:'bandeja', recordatorios:'bandeja', ventas_cruzadas:'bandeja',
+  clientes:'bandeja', cotizaciones:'bandeja', ventas:'bandeja', interacciones:'bandeja', pqr:'bandeja', solicitudes:'bandeja', respuestas:'bandeja', consultas_chat:'bandeja', recordatorios:'bandeja', ventas_cruzadas:'bandeja',
   productos:'catalogo', inventario:'inventario_ajuste', campanas:'tablero_marketing', publicaciones:'tablero_marketing', metas:'reglas_metas', linea_base:'reglas_metas',
   v_tiempo_respuesta:'tablero_operativo', v_respuestas_automaticas:'tablero_operativo',
   v_tasa_cierre:'tablero_comercial', v_conversion_segmento:'tablero_comercial', v_recuperadas:'tablero_comercial', v_venta_cruzada:'tablero_comercial', v_ab_recordatorio:'tablero_comercial', v_kpis:'tablero_comercial',
@@ -158,7 +158,7 @@ const ADMIN_NAV = [
 // Which rol_permiso section each view needs (any level).
 const VIEW_SECTION = {resumen:'tablero_gerencial', indicadores:'tablero_comercial', campanas:'tablero_marketing', bandeja:'bandeja', cotizaciones:'bandeja', seguimiento:'bandeja', tiempos:'tablero_operativo', inventario:'inventario_ajuste', catalogo:'catalogo'};
 const VIEW_META = Object.fromEntries(ADMIN_NAV.flatMap((g) => g.items.map(([id, t, ic, d]) => [id, {t, ic, d, g:g.group}])));
-const UI = {allowed:null, page:null, src:'solicitudes', sel:null, qStatus:'Todas', qSearch:'', invQ:'', invLow:false, invSel:null, catQ:''};
+const UI = {allowed:null, page:null, src:'solicitudes', sel:null, draftDirty:false, qStatus:'Todas', qSearch:'', invQ:'', invLow:false, invSel:null, catQ:''};
 
 function router(views, onChange) {
   const go = () => {
@@ -176,7 +176,7 @@ function setTitle(v) { const m = VIEW_META[v]; if (!m) return; $$('.page-title')
 const lowStock = () => D('inventario').filter((r) => r.stock_minimo !== null && (r.stock_fisico ?? 0) <= r.stock_minimo);
 function counts() {
   return {
-    bandeja: has('solicitudes') ? D('solicitudes').filter((s) => s.estado === 'abierta').length : null,
+    bandeja: has('solicitudes') || has('consultas_chat') ? D('solicitudes').filter((s) => s.estado === 'abierta').length + chatPending().length : null,
     seguimiento: has('pqr') ? D('pqr').filter((p) => p.estado === 'Abierta').length : null,
     inventario: has('inventario') ? lowStock().length : null,
   };
@@ -296,9 +296,10 @@ const SOL_TONE = {abierta:'navy', cotizada:'steel', ganada:'ok', perdida:'bad'};
 const sortedSolicitudes = () => D('solicitudes').slice().sort((a, b) => SOL_ESTADOS.indexOf(a.estado) - SOL_ESTADOS.indexOf(b.estado) || (b.fecha_hora || '').localeCompare(a.fecha_hora || ''));
 const sortedInteracciones = () => D('interacciones').slice().sort((a, b) => `${b.fecha} ${b.hora_entrada}`.localeCompare(`${a.fecha} ${a.hora_entrada}`));
 function renderInbox() {
-  const sources = [['solicitudes', 'Solicitudes'], ['interacciones', 'Interacciones']];
+  const sources = [['solicitudes', 'Solicitudes'], ...(has('consultas_chat') ? [['consultas_chat', 'Chat web']] : []), ['interacciones', 'Interacciones']];
   $('#inbox-filters').replaceChildren(...sources.map(([k, t]) => el('button', {type:'button', class:'pill', 'aria-pressed': String(UI.src === k), onclick: () => { UI.src = k; UI.sel = null; renderInbox(); renderDetail(); }}, t, el('small', {class:'num'}, String(D(k).length)))));
   const box = $('#inbox');
+  if (UI.src === 'consultas_chat') { renderChatInbox(box); return; }
   if (UI.src === 'solicitudes') {
     const list = sortedSolicitudes();
     $('#inbox-count').textContent = `${list.filter((s) => s.estado === 'abierta').length} abiertas`;
@@ -317,9 +318,90 @@ function renderInbox() {
       : [el('li', {class:'empty'}, 'Sin interacciones registradas.')]));
   }
 }
+// ---------- Chat web: Gemini propone, el asesor aprueba (control 8) ----------
+// Questions from the commercial portal's chat (table consultas_chat, read-only in the generic
+// API). The customer only sees what the advisor sends through POST /api/chat/consultas/<id>/revision.
+const CHAT_TONE = {pendiente:'navy', aprobada:'ok', editada:'steel', rechazada:'warn'};
+const CHAT_LABEL = {aprobada:'Aprobada sin cambios', editada:'Aprobada con cambios', rechazada:'Sugerencia descartada'};
+const chatPending = () => D('consultas_chat').filter((c) => c.estado === 'pendiente');
+const chatWho = (c) => c.nombre || 'Visitante web';
+const chatSources = (c) => { try { return JSON.parse(c.fuentes || '[]'); } catch (e) { return []; } };
+const sortedChats = () => D('consultas_chat').slice().sort((a, b) => (a.estado === 'pendiente' ? 0 : 1) - (b.estado === 'pendiente' ? 0 : 1) || b.consulta_id - a.consulta_id);
+const draftChip = (c) => c.estado !== 'pendiente' ? null : !c.borrador_generado_en ? chip('Generando sugerencia…', 'mute') : c.borrador ? chip('Sugerencia IA', 'steel') : chip('Sin sugerencia', 'warn');
+function renderChatInbox(box) {
+  const list = sortedChats();
+  $('#inbox-count').textContent = `${chatPending().length} pendientes`;
+  box.replaceChildren(...(list.length ? list.map((c) => el('li', {}, el('button', {type:'button', 'aria-current': String(UI.sel === c.consulta_id), onclick: () => { UI.sel = c.consulta_id; UI.draftDirty = false; renderInbox(); renderDetail(); }},
+    el('div', {class:'row1'}, el('span', {class:'who'}, chatWho(c)), el('span', {class:'when'}, (c.creada_en || '').slice(0, 16))),
+    el('div', {class:'snip'}, c.pregunta),
+    el('div', {class:'row3'}, chip(c.estado, CHAT_TONE[c.estado]), draftChip(c), c.estado === 'pendiente' && c.requiere_asesor ? chip('Revisar con cuidado', 'warn') : null))))
+    : [el('li', {class:'empty'}, 'Aún no hay preguntas del chat del portal comercial.')]));
+}
+function renderChatDetail(box) {
+  const c = D('consultas_chat').find((x) => x.consulta_id === UI.sel);
+  if (!c) { box.replaceChildren(el('div', {class:'card empty'}, D('consultas_chat').length ? 'Elija una pregunta del chat.' : 'Las preguntas del chat del portal comercial aparecerán aquí.')); return; }
+  // The earlier questions of the same conversation give the advisor context.
+  const convo = D('consultas_chat').filter((x) => x.conversacion === c.conversacion && x.consulta_id <= c.consulta_id).sort((a, b) => a.consulta_id - b.consulta_id);
+  const head = el('div', {class:'card d-head'},
+    el('div', {class:'d-top'}, el('div', {}, el('span', {class:'mono muted'}, `Consulta ${c.consulta_id}`), el('h2', {}, chatWho(c)), el('div', {class:'muted small'}, `Chat web · ${(c.creada_en || '').slice(0, 16)}${c.usuario_id ? ' · cliente con sesión' : ''}`)),
+      el('div', {class:'row-btns'}, chip(c.estado, CHAT_TONE[c.estado]), draftChip(c))));
+  const thread = el('div', {class:'card thread'}, el('h3', {}, 'Conversación'), ...convo.flatMap((x) => [el('div', {class:'msg in'}, x.pregunta), x.respuesta_final ? el('div', {class:'msg out'}, x.respuesta_final) : null]));
+  let tail;
+  if (c.estado !== 'pendiente') {
+    const who = Number(c.revisada_por) === Number(S.me.usuario_id) ? 'Usted' : `Usuario ${c.revisada_por}`;
+    tail = el('div', {class:'card form-card'}, el('h3', {}, 'Revisión'), ficha([['Resultado', CHAT_LABEL[c.estado]], ['Revisada', (c.revisada_en || '').slice(0, 16)], ['Por', who], ['Fuentes', chatSources(c).join(', ')]]),
+      c.estado !== 'aprobada' && c.borrador ? el('div', {class:'small muted'}, el('b', {}, 'Sugerencia original de Gemini: '), c.borrador) : null);
+  } else if (canWrite('bandeja')) {
+    tail = chatReviewForm(c);
+  } else {
+    tail = el('div', {class:'card form-card'}, el('h3', {}, 'Sugerencia de Gemini'), c.borrador ? el('p', {}, c.borrador) : empty('Sin sugerencia.'), el('div', {class:'alert alert-steel'}, 'Su rol solo puede consultar la bandeja.'));
+  }
+  box.replaceChildren(head, thread, tail);
+}
+function chatReviewForm(c) {
+  const draft = (c.borrador || '').trim();
+  let own = !draft;  // own = the advisor writes the reply instead of approving the draft
+  const ta = el('textarea', {class:'inp draft-in', id:'chat-draft', maxlength:'2000', rows:'6', 'aria-label':'Respuesta para el cliente', placeholder:'Escriba la respuesta para el cliente'});
+  ta.value = draft;
+  const primary = el('button', {class:'btn btn-primary', type:'submit'});
+  const discard = el('button', {class:'btn btn-ghost', type:'button', onclick: () => { own = true; ta.value = ''; UI.draftDirty = true; sync(); ta.focus(); }}, 'Descartar sugerencia');
+  const sync = () => { const t = ta.value.trim(); primary.textContent = own ? 'Enviar mi respuesta' : t === draft ? 'Aprobar y enviar' : 'Enviar con mis cambios'; primary.disabled = !t; discard.hidden = own; };
+  ta.addEventListener('input', () => { UI.draftDirty = true; sync(); });
+  sync();
+  const alerts = [
+    !c.borrador_generado_en ? el('div', {class:'alert alert-steel'}, 'Gemini está preparando una sugerencia: aparecerá aquí en unos segundos. También puede escribir la respuesta usted.')
+      : !draft ? el('div', {class:'alert alert-warn'}, `Gemini no dejó sugerencia${c.motivo_ia ? ` (${c.motivo_ia})` : ''}. Escriba la respuesta.`) : null,
+    draft && c.requiere_asesor ? el('div', {class:'alert alert-warn'}, `Gemini marcó este caso para revisarlo con cuidado${c.motivo_ia ? `: ${c.motivo_ia}` : ' (queja, reclamo o tema que siempre pasa a un asesor)'}.`) : null];
+  const src = chatSources(c);
+  return el('form', {class:'card form-card', onsubmit: async (e) => {
+    e.preventDefault();
+    const t = ta.value.trim(); if (!t) return;
+    primary.disabled = true;
+    try {
+      const r = await CarsystemSession.api(`/api/chat/consultas/${c.consulta_id}/revision`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({accion: own ? 'rechazar' : 'aprobar', respuesta: t})});
+      UI.draftDirty = false; await reload('consultas_chat'); toast(`Consulta ${c.consulta_id}: ${CHAT_LABEL[r.estado].toLowerCase()}. El cliente ya la ve.`, 'ok'); renderAllAdmin();
+    } catch (ex) {
+      if (ex.status === 409) { UI.draftDirty = false; await reload('consultas_chat'); renderAllAdmin(); toast('Otro asesor ya respondió esta pregunta.', 'bad'); return; }
+      toast(apiError(ex), 'bad'); primary.disabled = false;
+    }
+  }},
+    el('h3', {}, own && !draft ? 'Respuesta para el cliente' : 'Respuesta propuesta por Gemini'), ...alerts.filter(Boolean),
+    src.length ? el('div', {class:'row-btns'}, el('span', {class:'small muted'}, 'Fuentes de la base de conocimiento:'), ...src.map((f) => chip(f, 'mute'))) : null,
+    ta, el('div', {class:'row-btns'}, primary, discard, el('span', {class:'muted small'}, 'El cliente solo ve lo que usted envíe. Queda en la auditoría con su usuario.')));
+}
+// Every 20 s: new questions and drafts that finished. Leaves the detail alone while the advisor is typing.
+async function refreshChats() {
+  if (document.hidden || !$('#inbox')) return;
+  const key = (x) => x ? `${x.estado}|${x.borrador_generado_en}` : '';
+  const before = key(D('consultas_chat').find((x) => x.consulta_id === UI.sel));
+  try { await reload('consultas_chat'); } catch (e) { if (e.status === 401) handleFatal(e); return; }
+  renderCounts(); renderInbox();
+  if (UI.src === 'consultas_chat' && !UI.draftDirty && key(D('consultas_chat').find((x) => x.consulta_id === UI.sel)) !== before) renderDetail();
+}
 const ficha = (pairs) => el('dl', {class:'ficha'}, ...pairs.map(([t, v]) => el('div', {}, el('dt', {}, t), el('dd', {}, v === null || v === undefined || v === '' ? '—' : v))));
 function renderDetail() {
   const box = $('#detail');
+  if (UI.src === 'consultas_chat') { renderChatDetail(box); return; }
   if (UI.src === 'solicitudes') {
     const s = D('solicitudes').find((x) => x.solicitud_id === UI.sel);
     if (!s) { box.replaceChildren(el('div', {class:'card empty'}, D('solicitudes').length ? 'Elija una solicitud de la bandeja.' : 'Las solicitudes nuevas del MVP aparecerán aquí.')); return; }
@@ -495,8 +577,10 @@ async function bootAdmin() {
   $('#reload').addEventListener('click', async (e) => { e.currentTarget.disabled = true; try { await loadData(); renderAllAdmin(); toast('Datos actualizados.'); } catch (ex) { handleFatal(ex); } finally { $('#reload').disabled = false; } });
   router(ADMIN_NAV.flatMap((g) => g.items.map((i) => i[0])), (v) => { UI.page = v; setTitle(v); });
   await loadData();
-  if (UI.src === 'solicitudes' && !D('solicitudes').length && D('interacciones').length) UI.src = 'interacciones';
+  if (UI.src === 'solicitudes' && chatPending().length) UI.src = 'consultas_chat';
+  else if (UI.src === 'solicitudes' && !D('solicitudes').length && D('interacciones').length) UI.src = 'interacciones';
   renderAllAdmin();
+  if (has('consultas_chat')) setInterval(refreshChats, 20000);
 }
 
 // ===== Staff session and role-based views =====

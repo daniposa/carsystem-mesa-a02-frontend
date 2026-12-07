@@ -88,3 +88,19 @@ Cada tabla tiene los mismos endpoints. Por ejemplo, para `productos`:
 Las vistas son de solo lectura: `GET /api/views/{nombre}`, por ejemplo `/api/views/v_tasa_cierre`.
 
 Todas las rutas aparecen en `/docs`, agrupadas por tabla.
+
+## 6. Chat del portal comercial con aprobación del asesor
+
+El cliente escribe en el asistente del portal ("Escribir una pregunta"). Gemini propone una respuesta y un asesor la aprueba, la edita o la reemplaza en la bandeja (pestaña **Chat web**). El cliente solo ve lo que el asesor envía (control 8).
+
+| Método | Ruta | Quién |
+|---|---|---|
+| `POST` | `/api/chat/consultas` | Público: guarda la pregunta y pide el borrador a Gemini en segundo plano |
+| `GET` | `/api/chat/conversaciones/{token}` | Público: preguntas y respuestas ya aprobadas, nunca el borrador |
+| `POST` | `/api/chat/consultas/{id}/revision` | `asesor` y `lider_comercial`: `{"accion": "aprobar" \| "rechazar", "respuesta": "..."}` |
+| `GET` | `/api/consultas_chat` | Bandeja (solo lectura) |
+| `GET` | `/api/views/v_chat_revision` | Tablero comercial: % aprobadas sin cambios y minutos hasta la respuesta |
+
+- La tabla `consultas_chat` y la vista se crean solas al arrancar si la base no las tiene: no hace falta `--force`.
+- Sin `GEMINI_API_KEY` o sin `google-genai` instalado, la pregunta se guarda sin borrador y el asesor la redacta.
+- Límites, ajustables en `.env`: 5 preguntas por minuto por IP (`CHAT_LIMITE_MINUTO`) y 300 llamadas a Gemini al día (`CHAT_LIMITE_IA_DIARIO`).

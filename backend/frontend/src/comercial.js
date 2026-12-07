@@ -809,8 +809,8 @@ function chatStart() {
   const u = state.user;
   bot(u && u.type === 'particular' ? `¡Hola, ${u.contact}!` : '¡Hola! Soy el asistente de Carsystem.');
   bot(isOpen() ? 'Le ayudo a encontrar la pieza y, si lo prefiere, le paso con una persona en cualquier momento.' : 'Estamos cerrados (abrimos a las 8:00 a. m.), pero dejemos lista su solicitud para que mañana no tenga que repetirla.');
-  if (u && u.vehicle) { const [b, m, y] = u.vehicle; chat.data = {marca:b, modelo:m, anio:y}; bot(`¿Es para su ${b} ${m} ${y}?`); opts([['Sí, para ese', askSys], ['Otro vehículo', askBrand], ['Preguntas frecuentes', faqBot], ['Hablar con un asesor', () => advisorChat('Desde el asistente'), 'opt-alt']]); return; }
-  bot('¿Qué necesita?'); opts([['Buscar un repuesto', askBrand], ['Estado de mi pedido', () => { bot('Puede consultarlo con su número de pedido en Seguimiento.'); location.hash = '#pedidos'; opts([['Empezar de nuevo', chatStart]]); }], ['Preguntas frecuentes', faqBot], ['Hablar con un asesor', () => advisorChat('Desde el asistente'), 'opt-alt']]);
+  if (u && u.vehicle) { const [b, m, y] = u.vehicle; chat.data = {marca:b, modelo:m, anio:y}; bot(`¿Es para su ${b} ${m} ${y}?`); opts([['Sí, para ese', askSys], ['Otro vehículo', askBrand], ['Preguntas frecuentes', faqBot], ['Escribir una pregunta', askFree], ['Hablar con un asesor', () => advisorChat('Desde el asistente'), 'opt-alt']]); return; }
+  bot('¿Qué necesita?'); opts([['Buscar un repuesto', askBrand], ['Estado de mi pedido', () => { bot('Puede consultarlo con su número de pedido en Seguimiento.'); location.hash = '#pedidos'; opts([['Empezar de nuevo', chatStart]]); }], ['Preguntas frecuentes', faqBot], ['Escribir una pregunta', askFree], ['Hablar con un asesor', () => advisorChat('Desde el asistente'), 'opt-alt']]);
 }
 function faqBot() { bot('Elija una pregunta:'); opts([...FAQ.slice(0, 6).map((f) => [f.q, () => { bot(f.a.join(' ')); opts([['Otra pregunta', faqBot], ['Ver todas', () => { location.hash = '#ayuda'; }], ['Empezar de nuevo', chatStart]]); }]), ['Volver', chatStart]]); }
 function askBrand() { bot('¿De qué marca es su vehículo?'); opts([...Object.keys(VEHICLES).map((b) => [b, () => { chat.data.marca = b; askModel(); }]), ['Hablar con un asesor', () => advisorChat('Desde el asistente'), 'opt-alt']]); }
@@ -856,6 +856,73 @@ function advisorChat(context) {
       setTimeout(() => human(who, replies.at(Math.min(turn++, replies.length - 1))), 700); }}, input, el('button', {class:'btn btn-primary btn-sm', type:'submit'}, 'Enviar')), el('button', {class:'link small', type:'button', onclick: chatStart}, 'Volver al asistente'));
     input.focus();
   }, 1200);
+}
+// ---------- Preguntas libres: Gemini propone y un asesor aprueba (control 8) ----------
+// The question goes to POST /api/chat/consultas. The customer only ever sees the reply an
+// advisor approved in the bandeja, fetched from GET /api/chat/conversaciones/<token>.
+// The conversation token, the consent and the questions awaiting a reply live in localStorage.
+const CHAT_KEY = 'carsystem-chat';
+const chatStore = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY)) || {}; } catch (e) { return {}; } };
+const chatSave = (d) => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(d)); } catch (e) { /* sin almacenamiento: dura lo que la página */ } };
+const chatApi = (path, options) => CarsystemSession.api(path, options);
+let chatPoll = null;
+async function askFree() {
+  if (!chatStore().consent) {
+    bot('Guardamos su pregunta para que un asesor de Carsystem la responda. ¿Autoriza el tratamiento de sus datos personales según la Ley 1581 de 2012?');
+    opts([['Sí, autorizo', () => { chatSave({...chatStore(), consent: true}); askFree(); }], ['Volver', chatStart]]);
+    return;
+  }
+  $('#chat-title').textContent = 'Pregunta a Carsystem'; $('#chat-sub').textContent = 'Un asesor confirma cada respuesta';
+  $('#chat-opts').replaceChildren();
+  await chatHistory();
+  bot('Escríbame su pregunta sobre entregas, pagos, garantías, compatibilidad o crédito. Un asesor revisa la respuesta antes de enviársela.');
+  const input = el('input', {class:'inp', id:'chat-in', maxlength:'1000', placeholder:'Escriba su pregunta', autocomplete:'off', 'aria-label':'Pregunta para Carsystem'});
+  const send = el('button', {class:'btn btn-primary btn-sm', type:'submit'}, 'Enviar');
+  $('#chat-opts').replaceChildren(el('form', {class:'chat-form', onsubmit: async (e) => {
+    e.preventDefault(); const q = input.value.trim(); if (!q) return;
+    me(q); input.value = ''; send.disabled = true;
+    try { await sendQuestion(q); } finally { send.disabled = false; input.focus(); }
+  }}, input, send), el('button', {class:'link small', type:'button', onclick: chatStart}, 'Volver al menú'));
+  input.focus();
+}
+// Shows the earlier questions of this browser's conversation, with the replies already approved.
+async function chatHistory() {
+  const st = chatStore(); if (!st.conv) return;
+  let list; try { list = await chatApi(`/api/chat/conversaciones/${encodeURIComponent(st.conv)}`); } catch (e) { return; }
+  if (!list.length) return;
+  sys('Sus preguntas anteriores');
+  list.forEach((m) => { me(m.pregunta); if (m.estado === 'respondida') human(m.asesor || 'Carsystem', m.respuesta); else sys('En revisión por un asesor'); });
+  chatSave({...st, pending: list.filter((m) => m.estado === 'pendiente').map((m) => m.consulta_id)});
+}
+async function sendQuestion(q, retried) {
+  const st = chatStore();
+  const body = {pregunta: q, acepta_ley1581: true, conversacion: st.conv || null, nombre: state.user ? state.user.name : null};
+  try {
+    const r = await chatApi('/api/chat/consultas', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    chatSave({...st, conv: r.conversacion, pending: [...(st.pending || []), r.consulta_id]});
+    sys('Recibida. Un asesor revisa la respuesta y se la envía aquí.');
+    if (!isOpen()) bot('Estamos fuera de horario: le respondemos desde las 8:00 a. m. Puede cerrar esta ventana; la respuesta le espera aquí.');
+    startChatPolling();
+  } catch (e) {
+    // The server forgot this conversation (for example, the database was rebuilt): start a new one.
+    if (e.status === 404 && st.conv && !retried) { chatSave({...st, conv: null, pending: []}); return sendQuestion(q, true); }
+    if (e.status === 429) { bot(e.message || 'Demasiadas preguntas seguidas. Intente en un minuto.'); return; }
+    bot('No pudimos enviar su pregunta. Puede intentarlo de nuevo, ver las preguntas frecuentes o hablar con un asesor.');
+    opts([['Intentar de nuevo', askFree], ['Preguntas frecuentes', faqBot], ['Hablar con un asesor', () => advisorChat(q), 'opt-alt']]);
+  }
+}
+function startChatPolling() { if (!chatPoll) chatPoll = setInterval(checkReplies, 8000); }
+// Shows each reply as soon as an advisor approves it. Stops once nothing is pending.
+async function checkReplies() {
+  const st = chatStore(), pending = st.pending || [];
+  if (!st.conv || !pending.length) { clearInterval(chatPoll); chatPoll = null; return; }
+  if (document.hidden) return;
+  let list; try { list = await chatApi(`/api/chat/conversaciones/${encodeURIComponent(st.conv)}`); } catch (e) { return; }
+  const done = list.filter((m) => m.estado === 'respondida' && pending.includes(m.consulta_id));
+  if (!done.length) return;
+  done.forEach((m) => human(m.asesor || 'Carsystem', m.respuesta));
+  chatSave({...st, pending: pending.filter((id) => !done.some((m) => m.consulta_id === id))});
+  if ($('#assistant').hidden) toast('Un asesor respondió su pregunta. Abra el asistente para verla.');
 }
 function callback(slot) { bot(`Listo: un asesor le llama mañana entre ${slot}. Su caso ya quedó en la bandeja con su vehículo.`); opts([['Empezar de nuevo', chatStart]]); toast('Llamada agendada (simulado).'); }
 function openWhatsApp(text) {
@@ -925,6 +992,7 @@ async function bootCommerce() {
   if (state.user && state.user.vehicle) { const [b, m, y] = state.user.vehicle; Object.assign(F, {marca:b, modelo:m, anio:String(y)}); syncFinder(); }
   App.route = router(SKIN.views, (v) => { renderUser(); if (SKIN.onRoute) SKIN.onRoute(v); }, guardView);
   renderAll(); chatStart(); syncCatalog();
+  if ((chatStore().pending || []).length) startChatPolling();  // replies approved while away
   if (activeCampaign) { location.hash = '#inicio'; requestQuote(); }
 }
 
