@@ -24,12 +24,16 @@ TABLE_SECTIONS: dict[str, tuple[str, str | None]] = {
     "base_conocimiento": ("bandeja", None),
     "solicitudes": ("bandeja", "bandeja"),
     "respuestas": ("bandeja", "bandeja"),
+    # Web chat: advisors read it here; approvals go only through /api/chat (chat.py).
+    "consultas_chat": ("bandeja", None),
     "recordatorios": ("bandeja", "bandeja"),
     "ventas_cruzadas": ("bandeja", "bandeja"),
     # Everyone with catalog access reads products; only gerencia changes prices.
     "productos": ("catalogo", "precios"),
     # RFM portfolio (E-Commerce): only gerencia sees it (guide, section 4). Loaded from CSV.
     "rfm_clientes": ("tablero_gerencial", None),
+    # Vehicle compatibility shown in the portal's finder: same access as productos.
+    "compatibilidad": ("catalogo", "precios"),
     # Contains costs, so only bodega (edits) and gerencia (reads).
     "inventario": ("inventario_ajuste", "inventario_ajuste"),
     # Historical marketing data: read-only.
@@ -59,8 +63,10 @@ VIEW_SECTIONS: dict[str, str] = {
     "v_venta_cruzada": "tablero_comercial",
     "v_ab_recordatorio": "tablero_comercial",
     "v_kpis": "tablero_comercial",
+    "v_chat_revision": "tablero_comercial",
     "v_cotizaciones_origen": "tablero_marketing",
     "v_roas_campana": "tablero_marketing",
+    "v_embudo_campana": "tablero_marketing",
     "v_acceso_tablero": "usuarios_config",
 }
 

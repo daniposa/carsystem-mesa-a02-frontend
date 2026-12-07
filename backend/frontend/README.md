@@ -1,45 +1,77 @@
-# Carsystem V1.4 — Diseños aprobados
+# Carsystem — Frontend
+
+La API (FastAPI) sirve los dos portales. Todos los datos salen del backend: el frontend no trae productos, clientes, pedidos ni respuestas escritos en el código.
 
 ## Versión publicada
 
-La API sirve el frontend y está publicada con HTTPS:
 - Portal de clientes: https://18-214-36-199.sslip.io/
 - Portal administrador: https://18-214-36-199.sslip.io/carsystem-admin.html
 - Documentación de la API: https://18-214-36-199.sslip.io/docs
 
-Las secciones siguientes describen la versión de diseño v1.4, que funcionaba sin backend.
+## Ejecutar en local
 
-Entrega consolidada de diseño aprobado. Base HTML/CSS/JS de los dos diseños seleccionados. No se modificó la estética ni la lógica de negocio: se extrajeron CSS y JS a archivos independientes y se agregó una entrada index.html al portal comercial. Los dos portales usan la misma clave localStorage `carsystem-demo-v2`.
+Desde `backend/`, con el entorno virtual creado (ver docs/instrucciones.md):
 
-## Ejecutar en VS Code
-1. Descomprimir el ZIP y abrir la carpeta carsystem-v1.4.
-2. Detener cualquier Live Server anterior.
-3. Abrir index.html con Live Server.
-4. Abrir carsystem-admin.html#resumen en otra pestaña del mismo navegador y puerto.
+```
+.venv/bin/uvicorn main:app --reload
+```
 
-## Prueba de integración manual
-- En comercial, pulsar Pedir cotización, ingresar un nombre ficticio (Prueba integración), vehículo Mazda 2 2020, referencia FR-101, cantidad 1 y aceptar la simulación. Enviar.
-- En administrativo, abrir #bandeja y buscar la solicitud. Revisar origen, estado y tiempo. Si no aparece, recargar la pestaña y comprobar que ambos portales tienen exactamente el mismo host y puerto.
-- Continuar con cotización, reserva, cierre, despacho y entrega; comprobar inventario e indicadores.
-- Reiniciar demo elimina los datos de prueba compartidos; usar solo cuando se quiera comenzar nuevamente.
+Abrir http://127.0.0.1:8000/ (portal comercial) y http://127.0.0.1:8000/carsystem-admin.html (portal interno). Abrir los archivos HTML directamente o con Live Server no funciona: necesitan la API en el mismo origen.
+
+## Portal comercial: de dónde sale cada dato
+
+| Parte del portal | Fuente |
+| --- | --- |
+| Catálogo, sistemas, marcas, existencias, fotos, destacados | `GET /api/catalogo` (productos + inventario) |
+| Buscador por marca, modelo y año | `vehiculos` de `/api/catalogo` (tabla `compatibilidad`) |
+| Precio de taller o de particular | `precios_segmento` de `/api/catalogo` (reglas activas de la tabla `reglas`) |
+| Preguntas frecuentes | `GET /api/portal/faq` (`base_conocimiento`, KB-01 a KB-19) |
+| Enlace de campaña `?c=IG-CMP01` | `GET /api/portal/campanas/{codigo}` (`campanas_enlaces`) |
+| Pedir cotización y Enviar pedido | `POST /api/portal/solicitudes` (tabla `solicitudes`) |
+| Cuenta del cliente y Seguimiento | `GET /api/portal/cuenta` y `GET /api/portal/pedidos` |
+| Escribir una pregunta | `/api/chat/...` (Gemini propone, un asesor aprueba) |
+
+En el navegador solo quedan el carrito (`localStorage`, clave `carsystem-carrito`), la conversación del chat (`carsystem-chat`) y el código de campaña de la sesión.
+
+El horario, las rutas y el costo del domicilio están en `BUSINESS`, al inicio de `src/comercial.js`, tomados de la base de conocimiento (KB-03, KB-08 y KB-09). La hora es la de Colombia. El número oficial de WhatsApp va en `CONFIG.whatsapp`: mientras esté vacío, los botones de WhatsApp no aparecen.
+
+## Flujo de una solicitud
+
+1. El cliente elige los repuestos (desde el catálogo, el carrito o el asistente) y autoriza la Ley 1581. Sin cuenta, deja su nombre, si es taller o particular y un celular o correo. Con cuenta, esos datos salen de su ficha en `clientes`.
+2. La API guarda una fila en `solicitudes` por referencia, todas con el mismo código de pedido (`P-XXXXXX`).
+3. Si hay existencias para la cantidad pedida, la API responde al instante con el precio y su vigencia (fila `automatica` en `respuestas`, KPI 2). El precio aplica la regla vigente del segmento.
+4. Si no hay existencias, la solicitud queda `abierta` en la bandeja. El asesor la abre en el portal interno, envía el precio con **Cotizar** (fila `asesor` en `respuestas`) y la solicitud pasa a `cotizada`.
+5. El cliente con cuenta ve sus solicitudes, precios y compras anteriores en **Seguimiento**. Sin cuenta, el asesor le responde al contacto que dejó.
+
+No hay pagos en línea: el asesor confirma el pago y la entrega (KB-14).
+
+## Chat con aprobación del asesor
+
+- En el portal comercial, abrir el asistente, elegir **Escribir una pregunta**, autorizar la Ley 1581 y preguntar, por ejemplo, "¿Puedo pagar con tarjeta?".
+- En el portal interno, ingresar como asesor, abrir #bandeja → **Chat web** y aprobar, editar o descartar la sugerencia de Gemini. La bandeja se actualiza sola cada 20 s.
+- La respuesta aparece en el chat del cliente en menos de 10 s, firmada por el asesor.
 
 ## Acceso por roles
-El catálogo (`#catalogo`), el inicio, el seguimiento y las preguntas frecuentes son abiertos: no piden cuenta.
 
-Las vistas de cliente usan la sesión real del backend (`/auth/login`), según el rol del usuario:
+El inicio, el catálogo, el seguimiento y las preguntas frecuentes son abiertos. Las vistas de cliente usan la sesión del backend (`/auth/login`):
 
 - `cliente_taller` (ej.: cliente_taller@email.com): abre solo `#talleres`.
 - `cliente_particular` (ej.: cliente_particular@email.com): abre solo `#particulares`.
 - Un visitante que abre una vista de cliente ve el catálogo y el formulario de ingreso; al ingresar pasa a la vista de su rol.
-- El personal interno (asesor, bodega, gerencia, admin...) que ingresa desde el portal pasa a `carsystem-admin.html`. Un cliente que abre el panel interno vuelve a su vista.
+- El personal interno que ingresa desde el portal pasa a `carsystem-admin.html`. Un cliente que abre el portal interno vuelve a su vista.
 
-Las contraseñas se crean con `python set_password.py <correo>` (ver docs/instrucciones.md). La creación de cuentas en línea aún no existe: el botón "Crear cuenta" remite a un asesor.
+Una cuenta de cliente se liga a su ficha en `clientes` por el correo (`usuarios.email` = `clientes.correo`). Las contraseñas se crean con `python set_password.py <correo>`. No hay registro en línea: "Crear cuenta" remite a un asesor.
 
-## Alcance y seguridad
-Solo datos ficticios. No hay backend, pagos reales ni permisos reales. WhatsApp está pendiente de número oficial. Las fuentes Google Fonts necesitan conexión. No publicar como aplicación comercial operativa. localStorage no comparte datos entre dispositivos, perfiles u orígenes diferentes. La lógica existente no garantiza consistencia ante escrituras simultáneas.
+## Datos que gerencia debe cargar
 
-## Validación
-`node --check src/admin.js` y `node --check src/comercial.js`: correctos. El entorno bloqueó el acceso de Chromium a localhost (ERR_BLOCKED_BY_ADMINISTRATOR), por lo que las pruebas de navegador quedan pendientes. No se migró a React/TypeScript todavía.
+- **Precio por segmento**: una fila en `reglas` con `tipo = 'segmento'`, el segmento y el porcentaje de descuento en `valor`. Sin reglas, todos pagan el precio de lista. La regla nunca baja el precio del costo promedio más `margen_minimo` (%).
+- **Vigencia de la cotización automática**: variable `COTIZACION_VIGENCIA_DIAS` en `backend/.env` (3 días por defecto).
+- **Compatibilidad de un producto nuevo**: filas en `compatibilidad`. Sin filas, el portal indica que un asesor confirma la compatibilidad.
 
-## Próximos pasos
-Validar flujo completo; extraer lógica común; definir modelo relacional y API; conectar Supabase con RLS y autenticación por roles; migrar interfaces progresivamente sin alterar diseño aprobado. Confirmar catálogo, políticas comerciales y número oficial antes de producción.
+## Pruebas
+
+Desde `backend/`:
+
+```
+.venv/bin/python -m unittest discover -s tests -t .
+```

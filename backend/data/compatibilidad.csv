@@ -1,0 +1,30 @@
+sku,marca,modelo,anio_desde,anio_hasta
+FR-101,Mazda,2,2015,2020
+FR-101,Mazda,3,2014,2019
+FR-101,Mazda,CX-30,2020,2022
+FR-102,Renault,Logan,2013,2020
+FR-102,Renault,Sandero,2013,2020
+FR-102,Renault,Duster,2012,2019
+MO-201,Chevrolet,Spark,2008,2021
+MO-201,Chevrolet,Sail,2011,2019
+MO-201,Chevrolet,Aveo,2008,2017
+MO-201,Renault,Logan,2010,2022
+MO-201,Renault,Sandero,2010,2022
+MO-201,Renault,Duster,2012,2022
+MO-202,Chevrolet,Sail,2011,2019
+MO-202,Chevrolet,Aveo,2008,2017
+SU-301,Renault,Sandero,2012,2019
+SU-301,Renault,Logan,2012,2019
+SU-302,Chevrolet,Spark GT,2011,2021
+SU-302,Chevrolet,Beat,2011,2021
+EL-402,Chevrolet,Sail,2013,2019
+RE-501,Chevrolet,Spark GT,2011,2020
+RE-501,Chevrolet,Beat,2011,2020
+RE-502,Renault,Logan,2010,2022
+RE-502,Renault,Sandero,2010,2022
+RE-502,Renault,Duster,2012,2022
+FI-601,Renault,Logan,2010,2022
+FI-601,Renault,Sandero,2010,2022
+FI-601,Renault,Duster,2012,2022
+FI-602,Chevrolet,Sail,2011,2019
+FI-602,Chevrolet,Aveo,2008,2017

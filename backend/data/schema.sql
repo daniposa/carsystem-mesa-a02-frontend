@@ -65,6 +65,17 @@ CREATE TABLE productos (
     proveedor             TEXT
 );
 
+-- Compatibilidad estructurada por vehículo (data/compatibilidad.csv): alimenta el buscador
+-- por marca, modelo y año del portal. Un SKU sin filas (p. ej. baterías) se confirma con un asesor.
+CREATE TABLE compatibilidad (
+    sku        TEXT NOT NULL REFERENCES productos(sku),
+    marca      TEXT NOT NULL,
+    modelo     TEXT NOT NULL,
+    anio_desde INTEGER NOT NULL,
+    anio_hasta INTEGER NOT NULL CHECK (anio_hasta >= anio_desde),
+    PRIMARY KEY (sku, marca, modelo)
+);
+
 CREATE TABLE inventario (
     sku                     TEXT PRIMARY KEY REFERENCES productos(sku),
     producto                TEXT,
@@ -337,8 +348,11 @@ CREATE TABLE solicitudes (
     estado         TEXT NOT NULL DEFAULT 'abierta'
                      CHECK (estado IN ('abierta','cotizada','ganada','perdida')),
     motivo         TEXT,                  -- motivo al cerrar (componente 5)
-    vehiculo       TEXT,                  -- marca, modelo y año que escribe el cliente
-    correo         TEXT                   -- a donde la API envía la cotización automática
+    -- Portal comercial (POST /api/portal/solicitudes)
+    usuario_id     INTEGER REFERENCES usuarios(usuario_id),  -- cliente con sesión, si la hay
+    contacto       TEXT,                  -- celular o correo para responder (solo con Ley 1581)
+    vehiculo       TEXT,                  -- marca, modelo y año que indicó el cliente
+    pedido         TEXT                   -- agrupa las referencias de un mismo carrito (P-XXXXXX)
 );
 
 -- KPI 1 (tiempo) y KPI 2 (% automáticas)
@@ -382,6 +396,33 @@ CREATE TABLE reglas (
     vigencia_fin    TEXT,
     activa          INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0,1))
 );
+
+-- Chat del portal comercial (control 8): Gemini propone, el asesor aprueba en la bandeja.
+-- El cliente solo ve respuesta_final. El borrador nunca sale del portal administrativo.
+CREATE TABLE consultas_chat (
+    consulta_id          INTEGER PRIMARY KEY,
+    conversacion         TEXT NOT NULL,           -- token secreto que generó el servidor: agrupa y autoriza
+    usuario_id           INTEGER REFERENCES usuarios(usuario_id),  -- cliente con sesión, si la hay
+    nombre               TEXT,
+    acepta_ley1581       INTEGER NOT NULL CHECK (acepta_ley1581 = 1),
+    pregunta             TEXT NOT NULL,
+    creada_en            TEXT NOT NULL DEFAULT (datetime('now')),
+    -- Propuesta de Gemini. borrador NULL = sin sugerencia (el asesor redacta)
+    borrador             TEXT,
+    fuentes              TEXT,                    -- JSON con los id citados, p. ej. ["KB-14"]
+    requiere_asesor      INTEGER CHECK (requiere_asesor IN (0,1)),
+    motivo_ia            TEXT,
+    version_prompt       TEXT,
+    borrador_generado_en TEXT,                    -- NULL = Gemini aún no termina
+    -- Revisión del asesor
+    estado               TEXT NOT NULL DEFAULT 'pendiente'
+                           CHECK (estado IN ('pendiente','aprobada','editada','rechazada')),
+    respuesta_final      TEXT,
+    revisada_por         INTEGER REFERENCES usuarios(usuario_id),
+    revisada_en          TEXT,
+    CHECK (estado = 'pendiente' OR (respuesta_final IS NOT NULL AND revisada_por IS NOT NULL))
+);
+CREATE INDEX idx_consultas_chat_conversacion ON consultas_chat(conversacion);
 
 -- Control #6: usuario y hora de cada cambio (la API escribe aquí; demostrable al jurado)
 CREATE TABLE auditoria (
@@ -468,9 +509,30 @@ WHERE inversion_cop > 0;
 
 -- NOTA KPI 1 (mediana): SQLite NO tiene MEDIAN. Se expone horas_respuesta cruda
 -- y la mediana se calcula en Power BI (DAX MEDIAN), como pide la guía.
+-- Histórico (cotizaciones.csv) + MVP: horas entre la solicitud y su primera respuesta
+-- (automática o del asesor). Así la mediana cambia en cuanto el MVP responde.
 CREATE VIEW v_tiempo_respuesta AS
 SELECT cotizacion_id, fecha, horas_respuesta FROM cotizaciones
-WHERE horas_respuesta IS NOT NULL;
+WHERE horas_respuesta IS NOT NULL
+UNION ALL
+SELECT 'S-' || s.solicitud_id, substr(s.fecha_hora, 1, 10),
+       ROUND(MAX(julianday(r.enviada_en) - julianday(s.fecha_hora), 0) * 24, 4)
+FROM solicitudes s
+JOIN respuestas r ON r.respuesta_id = (SELECT MIN(respuesta_id) FROM respuestas WHERE solicitud_id = s.solicitud_id);
+
+-- Atribución de punta a punta (Marketing): la cotización (respuestas) y la venta (solicitud
+-- ganada) heredan el código ?c= de su solicitud. Sin código: «sin canal», no se reparte a ojo.
+CREATE VIEW v_embudo_campana AS
+SELECT COALESCE(s.codigo_campana, 'sin canal') AS codigo_campana,
+       COUNT(*) AS solicitudes,
+       SUM(EXISTS (SELECT 1 FROM respuestas r WHERE r.solicitud_id = s.solicitud_id)) AS cotizadas,
+       SUM(s.estado = 'ganada') AS ventas,
+       SUM(s.estado = 'perdida') AS perdidas,
+       COALESCE(SUM(CASE WHEN s.estado = 'ganada' THEN (
+           SELECT r.precio_calculado FROM respuestas r WHERE r.solicitud_id = s.solicitud_id
+           ORDER BY r.respuesta_id DESC LIMIT 1) END), 0) AS ingresos_cop
+FROM solicitudes s
+GROUP BY COALESCE(s.codigo_campana, 'sin canal');
 
 -- KPI 2 · Respuestas automáticas % (0 hasta que el MVP registre respuestas)
 CREATE VIEW v_respuestas_automaticas AS
@@ -518,6 +580,20 @@ CREATE VIEW v_kpis AS
 SELECT lb.indicador, lb.valor AS linea_base, m.meta, lb.descripcion
 FROM linea_base lb LEFT JOIN metas m ON m.indicador = lb.indicador;
 
+-- Chat con IA: qué tanto aprueban los asesores las propuestas de Gemini y cuánto tardan.
+-- pct_aprobadas_sin_cambios cuenta solo las revisadas que tenían borrador.
+CREATE VIEW v_chat_revision AS
+SELECT COUNT(*)                                   AS consultas,
+       SUM(estado = 'pendiente')                  AS pendientes,
+       SUM(estado = 'aprobada')                   AS aprobadas_sin_cambios,
+       SUM(estado = 'editada')                    AS editadas,
+       SUM(estado = 'rechazada')                  AS rechazadas,
+       SUM(estado <> 'pendiente' AND borrador IS NULL) AS respondidas_sin_borrador,
+       ROUND(100.0 * SUM(estado = 'aprobada')
+             / NULLIF(SUM(estado <> 'pendiente' AND borrador IS NOT NULL), 0), 1) AS pct_aprobadas_sin_cambios,
+       ROUND(AVG((julianday(revisada_en) - julianday(creada_en)) * 1440), 1)     AS minutos_promedio_respuesta
+FROM consultas_chat;
+
 -- ============================================================================
 -- REGLAS DE NEGOCIO QUE UN CHECK NO ALCANZA -> TRIGGERS
 -- (CHECK no puede comparar contra otra tabla, p. ej. precio vs costo)
@@ -531,6 +607,42 @@ WHEN (NEW.valor_cop * 1.0 / NEW.cantidad) <
      (SELECT costo_promedio_cop FROM inventario WHERE sku = NEW.sku)
 BEGIN
     SELECT RAISE(ABORT, 'Precio unitario por debajo del costo (margen negativo)');
+END;
+
+-- Componente 5: cierre con motivo, que descuenta existencias. En la base, para que valga
+-- venga el cambio de donde venga (portal administrativo, API o consulta directa).
+CREATE TRIGGER trg_solicitud_perdida_motivo
+BEFORE UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN NEW.estado = 'perdida' AND TRIM(COALESCE(NEW.motivo, '')) = ''
+BEGIN
+    SELECT RAISE(ABORT, 'El motivo es obligatorio al cerrar una solicitud como perdida');
+END;
+
+CREATE TRIGGER trg_solicitud_ganada_stock
+BEFORE UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN NEW.estado = 'ganada' AND OLD.estado <> 'ganada'
+     AND COALESCE((SELECT stock_fisico FROM inventario WHERE sku = NEW.sku), 0) < NEW.cantidad
+BEGIN
+    SELECT RAISE(ABORT, 'No hay existencias suficientes en el conteo físico para cerrar la venta');
+END;
+
+CREATE TRIGGER trg_solicitud_ganada_descuenta
+AFTER UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN NEW.estado = 'ganada' AND OLD.estado <> 'ganada'
+BEGIN
+    UPDATE inventario SET stock_fisico = stock_fisico - NEW.cantidad WHERE sku = NEW.sku;
+END;
+
+-- Si una venta se reabre (deja de estar ganada), las unidades vuelven al conteo.
+CREATE TRIGGER trg_solicitud_reabierta_devuelve
+AFTER UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN OLD.estado = 'ganada' AND NEW.estado <> 'ganada'
+BEGIN
+    UPDATE inventario SET stock_fisico = stock_fisico + NEW.cantidad WHERE sku = NEW.sku;
 END;
 
 -- (Opcional) Auditoría automática de cambios de precio en productos.

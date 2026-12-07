@@ -13,6 +13,7 @@ last rebuild are lost unless they are also in the CSV.
 
 import argparse
 import csv
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -32,6 +33,7 @@ CSV_TABLES = [
     "clientes",
     "rfm_clientes",
     "productos",
+    "compatibilidad",
     "base_conocimiento",
     "inventario",
     "campanas",
@@ -94,6 +96,100 @@ def sync_product_images(conn: sqlite3.Connection) -> int:
         )
         changed += cur.rowcount
     return changed
+
+
+# Objects added to schema.sql after databases were already deployed. The server
+# creates the missing ones at startup (create_missing_objects), so those databases
+# need no --force rebuild. Order matters: a table before its index and views.
+ADDED_OBJECTS = [
+    "consultas_chat", "idx_consultas_chat_conversacion", "v_chat_revision", "compatibilidad",
+    "campanas_enlaces", "base_conocimiento", "rfm_clientes", "v_embudo_campana",
+    "trg_solicitud_perdida_motivo", "trg_solicitud_ganada_stock", "trg_solicitud_ganada_descuenta",
+    "trg_solicitud_reabierta_devuelve",
+]
+# Views whose definition changed after deployment: dropped and created again from schema.sql on
+# every start (a view holds no data). v_tiempo_respuesta now adds the MVP's answers (KPI 1).
+REFRESHED_VIEWS = ["v_tiempo_respuesta"]
+# Of those, the tables that start with their CSV in data/ when they are created.
+SEEDED_OBJECTS = {"compatibilidad", "campanas_enlaces", "base_conocimiento", "rfm_clientes"}
+# Columns added to existing tables after deployment: table -> [(column, SQL type)].
+# SQLite only adds nullable columns without a default here, which is what these are.
+ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
+    # Make follow-up email (migrar_make.py fills it from clientes.csv) and product photos.
+    "clientes": [("correo", "TEXT")],
+    "inventario": [("imagen", "TEXT")],
+    "solicitudes": [
+        ("usuario_id", "INTEGER REFERENCES usuarios(usuario_id)"),
+        ("contacto", "TEXT"),
+        ("vehiculo", "TEXT"),
+        ("pedido", "TEXT"),
+    ],
+    # Email of the automatic quote (correo.py).
+    "respuestas": [
+        ("correo_estado", "TEXT CHECK (correo_estado IN ('enviado','no_configurado','error','sin_correo'))"),
+    ],
+}
+
+
+def _schema_statement(script: str, name: str) -> str:
+    """The full CREATE statement for `name` in schema.sql."""
+    lines = script.splitlines(keepends=True)
+    start = re.compile(rf"\s*CREATE\s+(?:TABLE|VIEW|INDEX|TRIGGER)\s+{re.escape(name)}\b", re.IGNORECASE)
+    for i, line in enumerate(lines):
+        if start.match(line):
+            statement = ""
+            for part in lines[i:]:
+                statement += part
+                if sqlite3.complete_statement(statement):
+                    return statement
+    raise ValueError(f"schema.sql has no CREATE statement for '{name}'")
+
+
+def create_missing_objects(conn: sqlite3.Connection, names: list[str] = ADDED_OBJECTS) -> list[str]:
+    """Create each object in `names` that the database lacks, copying it from schema.sql."""
+    existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
+    missing = [n for n in names if n not in existing]
+    if missing:
+        script = SCHEMA_FILE.read_text(encoding="utf-8")
+        for name in missing:
+            conn.execute(_schema_statement(script, name))
+    return missing
+
+
+def refresh_views(conn: sqlite3.Connection, names: list[str] = REFRESHED_VIEWS) -> None:
+    """Recreate each view in `names` from schema.sql, so a changed definition reaches old databases."""
+    script = SCHEMA_FILE.read_text(encoding="utf-8")
+    for name in names:
+        conn.execute(f"DROP VIEW IF EXISTS {name}")
+        conn.execute(_schema_statement(script, name))
+
+
+def add_missing_columns(conn: sqlite3.Connection, columns: dict = ADDED_COLUMNS) -> list[str]:
+    """Add each column in `columns` that its table lacks. Returns 'table.column' for each one added."""
+    added = []
+    for table, cols in columns.items():
+        existing = table_columns(conn, table)
+        for name, sql_type in cols:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
+                added.append(f"{table}.{name}")
+    return added
+
+
+def upgrade_database(conn: sqlite3.Connection) -> list[str]:
+    """Bring a database built from an older schema.sql up to date, without losing data.
+
+    Creates the missing objects (loading the CSV of the seeded ones) and adds the missing
+    columns. Safe to run on every start. Returns what it changed.
+    """
+    changes = []
+    for name in create_missing_objects(conn):
+        changes.append(name)
+        if name in SEEDED_OBJECTS:
+            changes.append(f"{name}: {load_csv(conn, name)} rows")
+    changes += add_missing_columns(conn)
+    refresh_views(conn)  # last: the views may read the columns just added
+    return changes
 
 
 def create_database(db_path: Path = DB_PATH) -> None:

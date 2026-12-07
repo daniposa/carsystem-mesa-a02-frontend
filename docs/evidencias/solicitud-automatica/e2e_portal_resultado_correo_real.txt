@@ -1,0 +1,26 @@
+1. Portal sin campaña: carga el catálogo desde la API
+  referencias en el catálogo: 12
+2. Enlace ?c=IG-CMP06: el formulario se abre solo y muestra la campaña (prueba 1 del jurado)
+  muestra 'Campaña: IG-CMP06': True
+  captura: E2E-01-formulario-campana-IG-CMP06.png
+3. Con existencias (FI-601 × 2): respuesta automática con precio y vigencia y correo real a la cuenta del equipo
+  modal: Solicitud recibida | × | Pedido P-C23D2C registrado. | 2 × Filtro de aire | $118.000 | Precio vigente hasta el 9 dic 2026. La cotización no aparta unidades: confírmela con un asesor para separarlas. | Le enviamos esta cotización a su correo. | Le respondemos al contacto que nos dejó. | Seguir comprando
+  captura: E2E-02-respuesta-automatica.png
+4. Sin existencias (EL-402 × 50): va a la bandeja del asesor
+  modal: Solicitud recibida | × | Pedido P-232961 registrado. | 50 × Alternador | Lo revisa un asesor | Un asesor la revisa: le respondemos desde las 8:00 a. m. del siguiente día hábil. | Le respondemos al contacto que nos dejó. | Seguir comprando
+  captura: E2E-03-sin-existencias-bandeja.png
+5. Sin autorizar la Ley 1581: el navegador no envía el formulario
+  solicitudes antes 2, después 2: no se guardó
+6. Código inventado (?c=XX-CMP99): no se atribuye
+  abre el formulario de campaña: False (esperado: false)
+7. Bandeja del asesor en el portal administrativo
+  bandeja: Taller Prueba | 2026-12-07 04:04 | 50 × Alternador (EL-402) | Web | abierta | P-232961 | IG-CMP06 | Cliente Prueba Jurado | 2026-12-07 04:04 | 2 × Filtro de aire (FI-601) | Web | cotizada | P-C23D2C | IG-CMP06
+  captura: E2E-04-bandeja-asesor.png
+Errores de JavaScript en la consola: 0
+8. Cierre por la API con el usuario asesor (componente 5)
+Errores en el registro de la API: 0
+
+Nota (6/12/2026): esta corrida en Chrome cubre los pasos 1 a 7 con el correo real. El paso 8, cerrar
+una solicitud con motivo y descontar el conteo físico, se comprueba con las pruebas automáticas de la
+clase CierreConMotivo (backend/tests/test_integracion_ecommerce.py); ver pruebas_portal_precios_correo.txt.
+Las horas de la bandeja están en UTC, el formato que guarda la base (04:04 UTC = 23:04 del 6/12 en Colombia).

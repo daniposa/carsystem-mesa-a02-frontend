@@ -19,6 +19,10 @@ Desde `backend/`, con el entorno virtual creado según [docs/instrucciones.md](.
 - El borrador vuelve al asesor; el endpoint no le escribe al cliente (control 8).
 - Si falta `GEMINI_API_KEY` o la librería `google-genai`, la API arranca igual y solo este endpoint responde 503.
 
+## Chat del portal comercial
+
+`backend/chat.py` usa el mismo asistente para el chat de clientes, sin romper el control 8: cada pregunta queda en `consultas_chat` con el borrador de Gemini, y un asesor lo aprueba, lo edita o lo reemplaza desde la bandeja. Cuando Gemini solo escala ("un asesor revisará su caso"), no hay borrador y el asesor redacta. Rutas y límites en [docs/instrucciones.md](../../docs/instrucciones.md#6-chat-del-portal-comercial-con-aprobación-del-asesor).
+
 ## Comandos
 
 Todos se ejecutan desde `backend/`.
@@ -76,6 +80,7 @@ Para cambiar las instrucciones, crea `system_prompt_v4.txt` y sube `VERSION_PROM
 
 ## Pendiente
 
-- Decidir dónde se guarda el borrador y la respuesta confirmada de cada PQR: la tabla `pqr` no tiene columnas para eso.
-- Botón "Sugerir respuesta" en la bandeja del portal administrador, que llame al endpoint.
+- Opcional: tabla `base_conocimiento` en la base de datos, para que Contenidos la edite desde la API (`schema.sql`, `CSV_TABLES` en `init_db.py` y `TABLE_SECTIONS` en `permissions.py` van juntos). Mientras tanto se lee el CSV.
+- Decidir dónde se guarda el borrador y la respuesta confirmada de las PQR que no llegan por el chat: la tabla `pqr` no tiene columnas para eso (las del chat ya quedan en `consultas_chat`).
+- Botón "Sugerir respuesta" para esas PQR en la bandeja, que llame a `/api/asistente/borrador`.
 - Avisos por Make (`pqr_nueva` al asesor, `pqr_respondida` al cliente), cuando tengamos la URL del webhook.

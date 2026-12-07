@@ -14,10 +14,15 @@ from io import StringIO
 from pathlib import Path
 
 from init_db import DATA_DIR, create_database
-from precios import DESC_SEGMENTO, MARGEN_MIN, OFERTA, calcular, precio_cliente, precio_unitario
+from precios import DESC_SEGMENTO, MARGEN_MIN, OFERTA, calcular, precio_cliente, precio_unitario as _precio
 
 OFERTA_VIGENTE = date(2026, 12, 10)
 SIN_OFERTA = date(2027, 1, 15)
+
+
+def precio_unitario(lista, costo, segmento, fecha):
+    """La regla de E-Commerce sin regla de gerencia: segmento RFM y fecha."""
+    return _precio(lista, costo, segmento_rfm=segmento, fecha=fecha)
 
 
 def margen(precio: int, costo: float) -> float:
