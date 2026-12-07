@@ -347,6 +347,33 @@ CREATE TABLE reglas (
     activa          INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0,1))
 );
 
+-- Chat del portal comercial (control 8): Gemini propone, el asesor aprueba en la bandeja.
+-- El cliente solo ve respuesta_final. El borrador nunca sale del portal administrativo.
+CREATE TABLE consultas_chat (
+    consulta_id          INTEGER PRIMARY KEY,
+    conversacion         TEXT NOT NULL,           -- token secreto que generó el servidor: agrupa y autoriza
+    usuario_id           INTEGER REFERENCES usuarios(usuario_id),  -- cliente con sesión, si la hay
+    nombre               TEXT,
+    acepta_ley1581       INTEGER NOT NULL CHECK (acepta_ley1581 = 1),
+    pregunta             TEXT NOT NULL,
+    creada_en            TEXT NOT NULL DEFAULT (datetime('now')),
+    -- Propuesta de Gemini. borrador NULL = sin sugerencia (el asesor redacta)
+    borrador             TEXT,
+    fuentes              TEXT,                    -- JSON con los id citados, p. ej. ["KB-14"]
+    requiere_asesor      INTEGER CHECK (requiere_asesor IN (0,1)),
+    motivo_ia            TEXT,
+    version_prompt       TEXT,
+    borrador_generado_en TEXT,                    -- NULL = Gemini aún no termina
+    -- Revisión del asesor
+    estado               TEXT NOT NULL DEFAULT 'pendiente'
+                           CHECK (estado IN ('pendiente','aprobada','editada','rechazada')),
+    respuesta_final      TEXT,
+    revisada_por         INTEGER REFERENCES usuarios(usuario_id),
+    revisada_en          TEXT,
+    CHECK (estado = 'pendiente' OR (respuesta_final IS NOT NULL AND revisada_por IS NOT NULL))
+);
+CREATE INDEX idx_consultas_chat_conversacion ON consultas_chat(conversacion);
+
 -- Control #6: usuario y hora de cada cambio (la API escribe aquí; demostrable al jurado)
 CREATE TABLE auditoria (
     auditoria_id    INTEGER PRIMARY KEY,
@@ -481,6 +508,20 @@ FROM recordatorios GROUP BY variante;
 CREATE VIEW v_kpis AS
 SELECT lb.indicador, lb.valor AS linea_base, m.meta, lb.descripcion
 FROM linea_base lb LEFT JOIN metas m ON m.indicador = lb.indicador;
+
+-- Chat con IA: qué tanto aprueban los asesores las propuestas de Gemini y cuánto tardan.
+-- pct_aprobadas_sin_cambios cuenta solo las revisadas que tenían borrador.
+CREATE VIEW v_chat_revision AS
+SELECT COUNT(*)                                   AS consultas,
+       SUM(estado = 'pendiente')                  AS pendientes,
+       SUM(estado = 'aprobada')                   AS aprobadas_sin_cambios,
+       SUM(estado = 'editada')                    AS editadas,
+       SUM(estado = 'rechazada')                  AS rechazadas,
+       SUM(estado <> 'pendiente' AND borrador IS NULL) AS respondidas_sin_borrador,
+       ROUND(100.0 * SUM(estado = 'aprobada')
+             / NULLIF(SUM(estado <> 'pendiente' AND borrador IS NOT NULL), 0), 1) AS pct_aprobadas_sin_cambios,
+       ROUND(AVG((julianday(revisada_en) - julianday(creada_en)) * 1440), 1)     AS minutos_promedio_respuesta
+FROM consultas_chat;
 
 -- ============================================================================
 -- REGLAS DE NEGOCIO QUE UN CHECK NO ALCANZA -> TRIGGERS

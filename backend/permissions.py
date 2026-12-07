@@ -22,6 +22,8 @@ TABLE_SECTIONS: dict[str, tuple[str, str | None]] = {
     "pqr": ("bandeja", "bandeja"),
     "solicitudes": ("bandeja", "bandeja"),
     "respuestas": ("bandeja", "bandeja"),
+    # Web chat: advisors read it here; approvals go only through /api/chat (chat.py).
+    "consultas_chat": ("bandeja", None),
     "recordatorios": ("bandeja", "bandeja"),
     "ventas_cruzadas": ("bandeja", "bandeja"),
     # Everyone with catalog access reads products; only gerencia changes prices.
@@ -55,6 +57,7 @@ VIEW_SECTIONS: dict[str, str] = {
     "v_venta_cruzada": "tablero_comercial",
     "v_ab_recordatorio": "tablero_comercial",
     "v_kpis": "tablero_comercial",
+    "v_chat_revision": "tablero_comercial",
     "v_cotizaciones_origen": "tablero_marketing",
     "v_roas_campana": "tablero_marketing",
     "v_acceso_tablero": "usuarios_config",

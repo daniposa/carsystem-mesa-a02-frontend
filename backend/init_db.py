@@ -13,6 +13,7 @@ last rebuild are lost unless they are also in the CSV.
 
 import argparse
 import csv
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -92,6 +93,37 @@ def sync_product_images(conn: sqlite3.Connection) -> int:
         )
         changed += cur.rowcount
     return changed
+
+
+# Objects added to schema.sql after databases were already deployed. The server
+# creates the missing ones at startup (create_missing_objects), so those databases
+# need no --force rebuild. Order matters: a table before its index and views.
+ADDED_OBJECTS = ["consultas_chat", "idx_consultas_chat_conversacion", "v_chat_revision"]
+
+
+def _schema_statement(script: str, name: str) -> str:
+    """The full CREATE statement for `name` in schema.sql."""
+    lines = script.splitlines(keepends=True)
+    start = re.compile(rf"\s*CREATE\s+(?:TABLE|VIEW|INDEX|TRIGGER)\s+{re.escape(name)}\b", re.IGNORECASE)
+    for i, line in enumerate(lines):
+        if start.match(line):
+            statement = ""
+            for part in lines[i:]:
+                statement += part
+                if sqlite3.complete_statement(statement):
+                    return statement
+    raise ValueError(f"schema.sql has no CREATE statement for '{name}'")
+
+
+def create_missing_objects(conn: sqlite3.Connection, names: list[str] = ADDED_OBJECTS) -> list[str]:
+    """Create each object in `names` that the database lacks, copying it from schema.sql."""
+    existing = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
+    missing = [n for n in names if n not in existing]
+    if missing:
+        script = SCHEMA_FILE.read_text(encoding="utf-8")
+        for name in missing:
+            conn.execute(_schema_statement(script, name))
+    return missing
 
 
 def create_database(db_path: Path = DB_PATH) -> None:
