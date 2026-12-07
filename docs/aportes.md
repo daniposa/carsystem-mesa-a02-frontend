@@ -58,6 +58,7 @@ git log --all --author="<nombre o usuario>" --name-only
 | Punto de reorden contra el conteo físico (INV-01) y cartera RFM cargada en la base para la regla de precio | 8 · E-Commerce | `acc0e5f` · `backend/data/ecommerce/punto-reorden.csv`, `backend/data/rfm_clientes.csv` (tabla `rfm_clientes`) |
 | Documentación: informe de negocio y comprobación de Marketing, nota de uso de IA, tabla de aportes e instrucciones de E-Commerce | Entrega | `09e2a51`, `060de35`, `39b9742` · `docs/negocio.md`, `docs/nota_ia.md`, `docs/aportes.md`, `docs/instrucciones.md` |
 | Subida al repositorio del contenido de E-Commerce hecho por Cristina Tamayo (ver su sección) | 8 · Frente de negocio | `5adb402` · `docs/evidencias/canva/` |
+| Controles de seguridad y auditoría: verificación automática de los 8 controles, respaldo y restauración de la base, y scripts de arranque | 7 · Controles 1 a 8 | `backend/tests/verificar_controles.py`, `backend/respaldo.py`, `iniciar.bat`, `iniciar.sh` · [controles](controles-auditoria.md), [resultado](evidencias/controles/verificacion.txt) |
 | Lista de integrantes | Entrega | `c704222` · `integrantes.txt` |
 
 ### Brayan Aguirre Palacio y Santiago Sánchez · frontend
