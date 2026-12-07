@@ -3,12 +3,12 @@ Mesa-A 02
 RETO: Bootcamp 2 Carsystem 360 · Nivel alto (MVP)
 
 INTEGRANTES (nombre · usuario de GitHub · frente · rama)
-- Daniela Posada Gil   · <daniposa> · Integración, Backend · PR hacia main / api/ 
-- Carolina White Restrepo · <caro7w-gif> · LLM/IA, Marketing · llm/ , marketing/
+- Daniela Posada Gil   · <daniposa> · Integración, Backend · PR hacia main / api/, integracion/
+- Carolina White Restrepo · <caro7w-gif> · LLM/IA, automatización de E-Commerce · asistente/llm-pqr, ecommerce/precios-y-solicitud
 - Santiago Sanchez     · <Santi0215> · Frontend · front/
 - Brayan Aguirre Palacio · <TH-Manager> · Frontend · front/
-- Carlos Enrique Gómez · <caego> · Cloud · cloud/
-- Cristina Tamayo Ossa · <crisitamayo77> · Marketing · marketing/
+- Carlos Enrique Gómez · <caego> · Cloud · cloud_cibersec
+- Cristina Tamayo Ossa · <crisitamayo77> · Marketing y contenido de E-Commerce · marketing/docs_y_campanas
 
 
 
