@@ -30,6 +30,8 @@ TABLE_SECTIONS: dict[str, tuple[str, str | None]] = {
     "ventas_cruzadas": ("bandeja", "bandeja"),
     # Everyone with catalog access reads products; only gerencia changes prices.
     "productos": ("catalogo", "precios"),
+    # Vehicle compatibility shown in the portal's finder: same access as productos.
+    "compatibilidad": ("catalogo", "precios"),
     # Contains costs, so only bodega (edits) and gerencia (reads).
     "inventario": ("inventario_ajuste", "inventario_ajuste"),
     # Historical marketing data: read-only.

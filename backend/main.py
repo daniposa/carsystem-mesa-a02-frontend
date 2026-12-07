@@ -8,10 +8,11 @@ from asistente.api import router as asistente_router
 from auth import router as auth_router
 from catalog import router as catalog_router
 from chat import router as chat_router
+from portal import router as portal_router
 from config import BACKEND_DIR, DB_PATH
 from crud import build_router
 from db import get_connection
-from init_db import IMAGES_DIR, IMAGES_URL, create_database, create_missing_objects, sync_product_images
+from init_db import IMAGES_DIR, IMAGES_URL, create_database, sync_product_images, upgrade_database
 
 FRONTEND_DIR = BACKEND_DIR / "frontend"
 
@@ -21,8 +22,8 @@ if not DB_PATH.exists():
     create_database(DB_PATH)
 
 with closing(get_connection()) as conn, conn:
-    # Tables and views added to schema.sql after this database was built.
-    create_missing_objects(conn)
+    # Tables, views and columns added to schema.sql after this database was built.
+    upgrade_database(conn)
     # Link product photos added to data/imagenes_productos since the database was built.
     sync_product_images(conn)
 
@@ -31,6 +32,7 @@ app.include_router(auth_router)
 app.include_router(catalog_router)
 app.include_router(asistente_router)
 app.include_router(chat_router)
+app.include_router(portal_router)
 app.include_router(build_router())
 
 

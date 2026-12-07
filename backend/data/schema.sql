@@ -47,6 +47,17 @@ CREATE TABLE productos (
     proveedor             TEXT
 );
 
+-- Compatibilidad estructurada por vehículo (data/compatibilidad.csv): alimenta el buscador
+-- por marca, modelo y año del portal. Un SKU sin filas (p. ej. baterías) se confirma con un asesor.
+CREATE TABLE compatibilidad (
+    sku        TEXT NOT NULL REFERENCES productos(sku),
+    marca      TEXT NOT NULL,
+    modelo     TEXT NOT NULL,
+    anio_desde INTEGER NOT NULL,
+    anio_hasta INTEGER NOT NULL CHECK (anio_hasta >= anio_desde),
+    PRIMARY KEY (sku, marca, modelo)
+);
+
 CREATE TABLE inventario (
     sku                     TEXT PRIMARY KEY REFERENCES productos(sku),
     producto                TEXT,
@@ -318,7 +329,12 @@ CREATE TABLE solicitudes (
     acepta_ley1581 INTEGER NOT NULL CHECK (acepta_ley1581 IN (0,1)),  -- debe ser 1 para continuar
     estado         TEXT NOT NULL DEFAULT 'abierta'
                      CHECK (estado IN ('abierta','cotizada','ganada','perdida')),
-    motivo         TEXT                   -- motivo al cerrar (componente 5)
+    motivo         TEXT,                  -- motivo al cerrar (componente 5)
+    -- Portal comercial (POST /api/portal/solicitudes)
+    usuario_id     INTEGER REFERENCES usuarios(usuario_id),  -- cliente con sesión, si la hay
+    contacto       TEXT,                  -- celular o correo para responder (solo con Ley 1581)
+    vehiculo       TEXT,                  -- marca, modelo y año que indicó el cliente
+    pedido         TEXT                   -- agrupa las referencias de un mismo carrito (P-XXXXXX)
 );
 
 -- KPI 1 (tiempo) y KPI 2 (% automáticas)

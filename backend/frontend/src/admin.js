@@ -306,8 +306,8 @@ function renderInbox() {
     box.replaceChildren(...(list.length ? list.map((s) => el('li', {}, el('button', {type:'button', 'aria-current': String(UI.sel === s.solicitud_id), onclick: () => { UI.sel = s.solicitud_id; renderInbox(); renderDetail(); }},
       el('div', {class:'row1'}, el('span', {class:'who'}, s.cliente_nombre), el('span', {class:'when'}, (s.fecha_hora || '').slice(0, 16))),
       el('div', {class:'snip'}, `${s.cantidad} × ${productName(s.sku)} (${s.sku})`),
-      el('div', {class:'row3'}, chip(s.canal, 'mute'), chip(s.estado, SOL_TONE[s.estado]), s.codigo_campana ? chip(s.codigo_campana, 'steel') : null))))
-      : [el('li', {class:'empty'}, 'Aún no hay solicitudes. El MVP las registra en la tabla solicitudes.')]));
+      el('div', {class:'row3'}, chip(s.canal, 'mute'), chip(s.estado, SOL_TONE[s.estado]), s.pedido ? chip(s.pedido, 'navy') : null, s.codigo_campana ? chip(s.codigo_campana, 'steel') : null))))
+      : [el('li', {class:'empty'}, 'Aún no hay solicitudes. Las del portal comercial llegan aquí.')]));
   } else {
     const list = sortedInteracciones();
     $('#inbox-count').textContent = `${list.length} registradas`;
@@ -404,15 +404,15 @@ function renderDetail() {
   if (UI.src === 'consultas_chat') { renderChatDetail(box); return; }
   if (UI.src === 'solicitudes') {
     const s = D('solicitudes').find((x) => x.solicitud_id === UI.sel);
-    if (!s) { box.replaceChildren(el('div', {class:'card empty'}, D('solicitudes').length ? 'Elija una solicitud de la bandeja.' : 'Las solicitudes nuevas del MVP aparecerán aquí.')); return; }
+    if (!s) { box.replaceChildren(el('div', {class:'card empty'}, D('solicitudes').length ? 'Elija una solicitud de la bandeja.' : 'Las solicitudes nuevas del portal comercial aparecerán aquí.')); return; }
     const p = product(s.sku), inv = byId('inventario', 'sku')[s.sku], resp = D('respuestas').filter((r) => r.solicitud_id === s.solicitud_id);
     const head = el('div', {class:'card d-head'},
       el('div', {class:'d-top'}, el('div', {}, el('span', {class:'mono muted'}, `Solicitud ${s.solicitud_id}`), el('h2', {}, s.cliente_nombre), el('div', {class:'muted small'}, `${s.canal} · ${s.fecha_hora || ''}`)), el('div', {class:'row-btns'}, chip(s.estado, SOL_TONE[s.estado]), s.codigo_campana ? chip(`Origen: ${s.codigo_campana}`, 'steel') : chip('Sin código de campaña', 'mute'))),
-      ficha([['Tipo de cliente', s.tipo_cliente], ['Referencia', `${s.sku} · ${productName(s.sku)}`], ['Cantidad', String(s.cantidad)], ['Precio de lista', p ? cop(p.precio_cop * s.cantidad) : null], ['Existencias', inv ? `${inv.stock_fisico ?? 0} (mínimo ${inv.stock_minimo ?? '—'})` : null], ['Ley 1581', s.acepta_ley1581 ? 'Autorizado' : 'Sin autorización'], ['Motivo', s.motivo]]));
+      ficha([['Tipo de cliente', s.tipo_cliente], ['Contacto', s.contacto], ['Vehículo', s.vehiculo], ['Pedido web', s.pedido], ['Cuenta', s.usuario_id ? 'Cliente con cuenta en el portal' : 'Sin cuenta'], ['Referencia', `${s.sku} · ${productName(s.sku)}`], ['Cantidad', String(s.cantidad)], ['Precio de lista', p ? cop(p.precio_cop * s.cantidad) : null], ['Existencias', inv ? `${inv.stock_fisico ?? 0} (mínimo ${inv.stock_minimo ?? '—'})` : null], ['Ley 1581', s.acepta_ley1581 ? 'Autorizado' : 'Sin autorización'], ['Motivo', s.motivo]]));
     const alerts = [!s.acepta_ley1581 ? el('div', {class:'alert alert-warn'}, 'Sin autorización de tratamiento de datos (Ley 1581): no continuar hasta obtenerla.') : null,
       inv && inv.stock_minimo !== null && (inv.stock_fisico ?? 0) < s.cantidad ? el('div', {class:'alert alert-bad'}, `Solo hay ${inv.stock_fisico ?? 0} unidades en el conteo físico. Reposición en ${inv.tiempo_reposicion_dias ?? '—'} días.`) : null];
     const answers = el('div', {class:'card thread'}, el('h3', {}, 'Respuestas'), ...(resp.length ? resp.map((r) => el('div', {class:'msg out'}, `${r.tipo === 'automatica' ? 'Automática' : 'Asesor'} · ${r.enviada_en || ''}${r.precio_calculado !== null ? ` · ${cop(r.precio_calculado)}` : ''}${r.vigencia_hasta ? ` · vigente hasta ${fmtDate(r.vigencia_hasta)}` : ''}${r.segundos_respuesta !== null ? ` · ${r.segundos_respuesta} s` : ''}`)) : [empty('Sin respuestas registradas.')]));
-    box.replaceChildren(head, ...alerts, answers, canWrite('bandeja') ? statusForm(s) : el('div', {class:'alert alert-steel'}, 'Su rol solo puede consultar la bandeja.'));
+    box.replaceChildren(head, ...alerts, answers, ...(canWrite('bandeja') ? [['abierta', 'cotizada'].includes(s.estado) ? quoteForm(s, p) : null, statusForm(s)] : [el('div', {class:'alert alert-steel'}, 'Su rol solo puede consultar la bandeja.')]));
     return;
   }
   const i = D('interacciones').find((x) => x.interaccion_id === UI.sel);
@@ -424,6 +424,28 @@ function renderDetail() {
       ['Referencia consultada', i.sku_consultado ? `${i.sku_consultado} · ${productName(i.sku_consultado)}` : null], ['Primera respuesta', i.minutos_primera_respuesta !== null ? `${i.minutos_primera_respuesta} min` : null], ['Envío de precio', i.minutos_envio_precio !== null ? `${i.minutos_envio_precio} min` : null],
       ['Cotización', q ? `${q.cotizacion_id} · ${q.estado}${q.motivo_perdida ? ' · ' + q.motivo_perdida : ''}` : i.cotizacion_id]])),
     el('div', {class:'alert alert-steel'}, 'Interacción histórica (solo lectura).'));
+}
+// Seconds since the request arrived (fecha_hora is UTC, from SQLite datetime('now')).
+const secondsSince = (ts) => { const t = Date.parse(String(ts || '').replace(' ', 'T') + 'Z'); return Number.isNaN(t) ? null : Math.max(0, Math.round((Date.now() - t) / 1000)); };
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+function quoteForm(s, p) {
+  const price = el('input', {class:'inp', id:'q-precio', type:'number', min:'0', step:'100', required:true, value: p ? String(p.precio_cop * s.cantidad) : ''});
+  const until = el('input', {class:'inp', id:'q-vigencia', type:'date', required:true, value: addDays(3), min: today()});
+  const btn = el('button', {class:'btn btn-primary', type:'submit'}, 'Enviar precio');
+  return el('form', {class:'card form-card', onsubmit: async (e) => {
+    e.preventDefault();
+    const v = Number(price.value);
+    if (!Number.isInteger(v) || v < 0) { toast('El precio debe ser un entero mayor o igual a cero.', 'bad'); price.focus(); return; }
+    btn.disabled = true;
+    try {
+      await CarsystemSession.api('/api/respuestas', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({solicitud_id: s.solicitud_id, tipo:'asesor', precio_calculado: v, vigencia_hasta: until.value, segundos_respuesta: secondsSince(s.fecha_hora)})});
+      if (s.estado === 'abierta') await patch('solicitudes', s.solicitud_id, {estado:'cotizada'});
+      await Promise.all([reload('respuestas'), reload('solicitudes')]);
+      toast(`Precio de la solicitud ${s.solicitud_id} enviado: ${cop(v)}.`, 'ok'); renderAllAdmin();
+    } catch (ex) { toast(apiError(ex), 'bad'); btn.disabled = false; }
+  }}, el('h3', {}, 'Cotizar'), el('div', {class:'quote-grid'}, el('label', {class:'f', for:'q-precio'}, `Precio total (${s.cantidad} u.)`, price), el('label', {class:'f', for:'q-vigencia'}, 'Vigente hasta', until)),
+    el('div', {class:'row-btns'}, btn, el('span', {class:'muted small'}, s.usuario_id ? 'El cliente lo ve en Seguimiento, en el portal.' : `Envíelo también a ${s.contacto || 'su contacto'}.`)));
 }
 function statusForm(s) {
   const estado = el('select', {class:'inp', id:'s-estado'}, ...SOL_ESTADOS.map((e) => el('option', {value:e, selected: e === s.estado}, e)));

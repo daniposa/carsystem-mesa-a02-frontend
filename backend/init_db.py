@@ -32,6 +32,7 @@ IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 CSV_TABLES = [
     "clientes",
     "productos",
+    "compatibilidad",
     "base_conocimiento",
     "inventario",
     "campanas",
@@ -99,7 +100,19 @@ def sync_product_images(conn: sqlite3.Connection) -> int:
 # Objects added to schema.sql after databases were already deployed. The server
 # creates the missing ones at startup (create_missing_objects), so those databases
 # need no --force rebuild. Order matters: a table before its index and views.
-ADDED_OBJECTS = ["consultas_chat", "idx_consultas_chat_conversacion", "v_chat_revision"]
+ADDED_OBJECTS = ["consultas_chat", "idx_consultas_chat_conversacion", "v_chat_revision", "compatibilidad"]
+# Of those, the tables that start with their CSV in data/ when they are created.
+SEEDED_OBJECTS = {"compatibilidad"}
+# Columns added to existing tables after deployment: table -> [(column, SQL type)].
+# SQLite only adds nullable columns without a default here, which is what these are.
+ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
+    "solicitudes": [
+        ("usuario_id", "INTEGER REFERENCES usuarios(usuario_id)"),
+        ("contacto", "TEXT"),
+        ("vehiculo", "TEXT"),
+        ("pedido", "TEXT"),
+    ],
+}
 
 
 def _schema_statement(script: str, name: str) -> str:
@@ -125,6 +138,32 @@ def create_missing_objects(conn: sqlite3.Connection, names: list[str] = ADDED_OB
         for name in missing:
             conn.execute(_schema_statement(script, name))
     return missing
+
+
+def add_missing_columns(conn: sqlite3.Connection, columns: dict = ADDED_COLUMNS) -> list[str]:
+    """Add each column in `columns` that its table lacks. Returns 'table.column' for each one added."""
+    added = []
+    for table, cols in columns.items():
+        existing = table_columns(conn, table)
+        for name, sql_type in cols:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
+                added.append(f"{table}.{name}")
+    return added
+
+
+def upgrade_database(conn: sqlite3.Connection) -> list[str]:
+    """Bring a database built from an older schema.sql up to date, without losing data.
+
+    Creates the missing objects (loading the CSV of the seeded ones) and adds the missing
+    columns. Safe to run on every start. Returns what it changed.
+    """
+    changes = []
+    for name in create_missing_objects(conn):
+        changes.append(name)
+        if name in SEEDED_OBJECTS:
+            changes.append(f"{name}: {load_csv(conn, name)} rows")
+    return changes + add_missing_columns(conn)
 
 
 def create_database(db_path: Path = DB_PATH) -> None:
