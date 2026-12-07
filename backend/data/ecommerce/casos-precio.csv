@@ -1,0 +1,9 @@
+caso,que_prueba,segmento,sku,cantidad,fecha,precio_lista,precio_piso,desc_segmento,desc_oferta,desc_aplicado,precio_unitario_esperado,total_esperado,margen_resultante,cumple_margen_min
+P1,Descuento de segmento en producto de margen alto (sin oferta),Campeones,FI-601,2,2027-01-15,59000,45400,0.05,0,0.05,56100,112200,39.39 %,Sí
+P2,"El piso corta el descuento del alternador, el de menor margen (sin oferta)",Por recuperar,EL-402,1,2027-01-15,690000,662700,0.05,0,0.05,662700,662700,25.00 %,Sí
+P3,Descuento intermedio (sin oferta),Leales,RE-501,3,2027-01-15,475000,418700,0.03,0,0.03,460800,1382400,31.86 %,Sí
+P4,Segmento no reconocido paga lista: la API no inventa descuentos,Desconocido,FR-101,1,2027-01-15,128000,109400,0,0,0,128000,128000,35.94 %,Sí
+P5,Oferta de inauguración vigente en producto de margen alto,Nuevos u ocasionales,FI-601,1,2026-12-10,59000,45400,0,0.1,0.1,53100,53100,35.97 %,Sí
+P6,OFERTA DE INAUGURACIÓN CORTADA POR EL MARGEN MÍNIMO (batería),Campeones,EL-401,1,2026-12-10,385000,369400,0.05,0.1,0.1,369400,369400,25.01 %,Sí
+P7,Último día de la oferta: todavía aplica,Leales,RE-501,1,2026-12-31,475000,418700,0.03,0.1,0.1,427500,427500,26.55 %,Sí
+P8,Oferta vencida: cliente nuevo vuelve a precio de lista,Nuevos u ocasionales,MO-202,1,2027-01-01,420000,374700,0,0,0,420000,420000,33.10 %,Sí

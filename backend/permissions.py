@@ -30,6 +30,8 @@ TABLE_SECTIONS: dict[str, tuple[str, str | None]] = {
     "ventas_cruzadas": ("bandeja", "bandeja"),
     # Everyone with catalog access reads products; only gerencia changes prices.
     "productos": ("catalogo", "precios"),
+    # RFM portfolio (E-Commerce): only gerencia sees it (guide, section 4). Loaded from CSV.
+    "rfm_clientes": ("tablero_gerencial", None),
     # Vehicle compatibility shown in the portal's finder: same access as productos.
     "compatibilidad": ("catalogo", "precios"),
     # Contains costs, so only bodega (edits) and gerencia (reads).
@@ -64,6 +66,7 @@ VIEW_SECTIONS: dict[str, str] = {
     "v_chat_revision": "tablero_comercial",
     "v_cotizaciones_origen": "tablero_marketing",
     "v_roas_campana": "tablero_marketing",
+    "v_embudo_campana": "tablero_marketing",
     "v_acceso_tablero": "usuarios_config",
 }
 

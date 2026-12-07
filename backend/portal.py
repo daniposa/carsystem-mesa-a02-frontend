@@ -10,14 +10,16 @@ Customers (roles cliente_taller and cliente_particular):
 - GET  /api/portal/pedidos             their web requests with the price sent, and their purchases
 
 KB-02: when every unit is in stock, the system answers at once with the price and its
-validity (an 'automatica' row in respuestas, KPI 2). Otherwise the request waits in the
-advisors' bandeja.
+validity (an 'automatica' row in respuestas, KPI 2) and, if the contact is an email, sends
+the quote by email in the background (correo.py). Otherwise the request waits in the
+advisors' bandeja. The price follows precios.py: gerencia's rule, the customer's RFM segment
+or the launch offer, whichever is highest, never below the 25 % minimum margin.
 """
 
 import os
 import secrets
+import threading
 from contextlib import closing
-from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -25,16 +27,16 @@ from pydantic import BaseModel, Field
 
 from auth import CurrentUser
 from chat import _LimitePorIp, _usuario_opcional
+import db
 from db import get_connection
-from precios import precio_unitario, reglas_activas
+import correo
+from precios import calcular, hoy, reglas_activas, segmento_rfm, vigencia
 from users import User
 
 router = APIRouter(prefix="/api/portal", tags=["portal"])
 
 # Customer role -> segment in clientes, solicitudes and reglas.
 CLIENT_SEGMENT = {"cliente_taller": "Taller", "cliente_particular": "Particular"}
-# Days an automatic quote is valid (KB-05: confirm within its validity).
-VIGENCIA_DIAS = int(os.environ.get("COTIZACION_VIGENCIA_DIAS", "3"))
 # Requests per IP per minute; past the limit the API answers 429.
 _limite_ip = _LimitePorIp(int(os.environ.get("PORTAL_LIMITE_MINUTO", "5")))
 
@@ -120,6 +122,14 @@ class LineaCreada(BaseModel):
 class SolicitudCreada(BaseModel):
     pedido: str
     lineas: list[LineaCreada]
+    # Email with the automatic quote: 'enviando', 'pendiente' (email not configured on the
+    # server), 'sin_correo' (the contact is a phone) or 'no_aplica' (nothing was quoted).
+    correo: str = "no_aplica"
+
+
+def _en_segundo_plano(funcion, *args) -> None:
+    """The email never delays the answer to the customer (tests replace this to wait for it)."""
+    threading.Thread(target=funcion, args=args, daemon=True).start()
 
 
 def _audit_insert(conn, table: str, row_id, usuario_id: int | None, after: dict) -> None:
@@ -185,11 +195,13 @@ def crear_solicitud(datos: SolicitudIn, request: Request, user: Annotated[User |
             ).fetchone()
             codigo = row["codigo_campana"] if row else None  # an unknown code is not attributed
 
-        regla = reglas_activas(conn).get(tipo)
+        fecha = hoy()
+        regla = reglas_activas(conn, fecha).get(tipo)
+        rfm = segmento_rfm(conn, cliente["cliente_id"]) if cliente else None
+        por_correo = correo.es_correo(contacto)
         pedido = "P-" + secrets.token_hex(3).upper()
-        vigencia = (date.today() + timedelta(days=VIGENCIA_DIAS)).isoformat()
         vehiculo = (datos.vehiculo or "").strip() or None
-        creadas = []
+        creadas, respuesta_ids, cotizadas = [], [], []
         for sku, cantidad in cantidades.items():
             p = productos[sku]
             fila = {
@@ -203,24 +215,36 @@ def crear_solicitud(datos: SolicitudIn, request: Request, user: Annotated[User |
             sid = cur.lastrowid
             _audit_insert(conn, "solicitudes", sid, usuario_id, fila)
 
-            precio = None
+            precio = vence = None
             if p["stock_fisico"] is not None and p["stock_fisico"] >= cantidad:
-                precio = precio_unitario(p["precio_cop"], p["costo_promedio_cop"], regla) * cantidad
+                calc = calcular(p["precio_cop"], p["costo_promedio_cop"], rfm, fecha, regla)
+                precio, vence = calc.precio_unitario * cantidad, vigencia(fecha, calc.motivo)
                 resp = {"solicitud_id": sid, "tipo": "automatica", "precio_calculado": precio,
-                        "vigencia_hasta": vigencia, "segundos_respuesta": 0}
+                        "vigencia_hasta": vence.isoformat(), "segundos_respuesta": 0,
+                        "correo_estado": "no_configurado" if por_correo else "sin_correo"}
                 rcur = conn.execute(
-                    "INSERT INTO respuestas (solicitud_id, tipo, precio_calculado, vigencia_hasta, segundos_respuesta) "
-                    "VALUES (:solicitud_id, :tipo, :precio_calculado, :vigencia_hasta, :segundos_respuesta)",
+                    "INSERT INTO respuestas (solicitud_id, tipo, precio_calculado, vigencia_hasta, segundos_respuesta, correo_estado) "
+                    "VALUES (:solicitud_id, :tipo, :precio_calculado, :vigencia_hasta, :segundos_respuesta, :correo_estado)",
                     resp,
                 )
                 _audit_insert(conn, "respuestas", rcur.lastrowid, usuario_id, resp)
                 conn.execute("UPDATE solicitudes SET estado = 'cotizada' WHERE solicitud_id = ?", (sid,))
+                respuesta_ids.append(rcur.lastrowid)
+                cotizadas.append({"producto": p["producto"], "sku": sku, "cantidad": cantidad,
+                                  "precio_total": precio, "vigencia_hasta": vence})
             creadas.append(LineaCreada(
                 solicitud_id=sid, sku=sku, producto=p["producto"], cantidad=cantidad,
                 estado="cotizada" if precio is not None else "abierta",
-                precio_total=precio, vigencia_hasta=vigencia if precio is not None else None,
+                precio_total=precio, vigencia_hasta=vence.isoformat() if vence else None,
             ))
-    return SolicitudCreada(pedido=pedido, lineas=creadas)
+    estado_correo = "no_aplica"
+    if cotizadas:
+        if not por_correo:
+            estado_correo = "sin_correo"
+        else:
+            estado_correo = "enviando" if correo.smtp_configurado() else "pendiente"
+            _en_segundo_plano(correo.enviar_cotizacion, respuesta_ids, contacto, nombre, pedido, cotizadas, db.DB_PATH)
+    return SolicitudCreada(pedido=pedido, lineas=creadas, correo=estado_correo)
 
 
 # --- Customers ----------------------------------------------------------------------

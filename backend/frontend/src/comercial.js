@@ -338,7 +338,7 @@ function requestQuote(lines, {fromCart = false} = {}) {
       if (u) loadPedidos();
     } catch (ex) { err.replaceChildren(el('div', {class:'alert alert-bad'}, errorText(ex, 'No pudimos registrar su solicitud. Intente de nuevo.'))); btn.disabled = false; }
   }},
-    state.campaign ? el('p', {class:'small muted'}, `Campaña: ${state.campaign.nombre}`) : null,
+    state.campaign ? el('p', {class:'small muted'}, `Campaña: ${state.campaign.codigo_campana} · ${state.campaign.nombre}`) : null,
     el('div', {class:'f'}, 'Repuestos y cantidades', lineBox, el('button', {class:'link small', type:'button', onclick: () => addRow()}, '+ Agregar otra referencia')),
     el('label', {class:'f'}, 'Vehículo (opcional)', vehicle),
     u ? el('p', {class:'small muted'}, `Se envía a nombre de ${u.clienteName || u.name} (${SEGMENT[u.type].toLowerCase()}). Le respondemos a ${u.contactText || u.email}.`)
@@ -356,6 +356,7 @@ function showRequestResult(r) {
     el('div', {class:'review'}, ...r.lineas.map((l) => el('div', {class:'kv'}, el('span', {}, `${l.cantidad} × ${l.producto}`), l.precio_total !== null ? el('b', {class:'num'}, cop(l.precio_total)) : chip('Lo revisa un asesor', 'steel')))),
     auto.length ? el('p', {}, `Precio vigente hasta el ${fmtDate(auto[0].vigencia_hasta)}. La cotización no aparta unidades: confírmela con un asesor para separarlas.`) : null,
     pendientes.length ? el('p', {}, isOpen() ? 'Un asesor le confirma disponibilidad y precio en máximo 60 minutos.' : `Un asesor la revisa: ${closedText}.`) : null,
+    r.correo === 'enviando' ? el('p', {}, 'Le enviamos esta cotización a su correo.') : null,
     el('p', {class:'small muted'}, state.user ? 'Siga el estado en Seguimiento.' : 'Le respondemos al contacto que nos dejó.'),
     el('div', {class:'row-btns'}, state.user ? el('a', {class:'btn btn-primary', href:'#pedidos', onclick: closeModal}, 'Ver en Seguimiento') : null, el('button', {class:'btn btn-ghost', onclick: closeModal}, 'Seguir comprando'))]);
 }

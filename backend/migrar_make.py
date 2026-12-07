@@ -1,7 +1,9 @@
 """Actualiza una base ya creada para Make y el asistente de PQR, sin borrar nada.
 
-Agrega clientes.correo (con los correos de prueba de data/clientes.csv) y las tablas
-campanas_enlaces y base_conocimiento (desde sus CSV en data/). Se puede correr varias veces.
+Agrega clientes.correo (con los correos de prueba de data/clientes.csv), inventario.imagen y
+respuestas.correo_estado, y las tablas campanas_enlaces, base_conocimiento y rfm_clientes (desde sus
+CSV en data/). Se puede correr varias veces. La API también crea las tablas y columnas al arrancar
+(init_db.upgrade_database); este script además llena clientes.correo.
 Hace falta en el servidor porque init_db --force recarga usuarios y borra contraseñas.
 
 Desde backend/, con la API detenida:  .venv/bin/python migrar_make.py
@@ -25,7 +27,17 @@ def migrar(conn: sqlite3.Connection) -> list[str]:
         correos = [(r["correo"], r["cliente_id"]) for r in csv.DictReader(f) if r.get("correo")]
     conn.executemany("UPDATE clientes SET correo = ? WHERE cliente_id = ? AND correo IS NULL", correos)
 
-    for tabla in ("campanas_enlaces", "base_conocimiento"):
+    # Columnas nuevas, al final de la tabla igual que en schema.sql.
+    for tabla, columna, tipo in (
+        ("inventario", "imagen", "TEXT"),
+        ("respuestas", "correo_estado",
+         "TEXT CHECK (correo_estado IN ('enviado','no_configurado','error','sin_correo'))"),
+    ):
+        if columna not in table_columns(conn, tabla):
+            conn.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
+            hecho.append(f"columna {tabla}.{columna} agregada")
+
+    for tabla in ("campanas_enlaces", "base_conocimiento", "rfm_clientes"):
         existe = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?", (tabla,)).fetchone()
         if not existe:
             # La definición sale de schema.sql, para no tener dos versiones de la tabla.

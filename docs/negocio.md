@@ -21,10 +21,10 @@ La guía no enumera los cinco criterios de aceptación. El equipo fijó estos ci
 
 | # | Criterio de aceptación | Resultado | Evidencia |
 |---|---|---|---|
-| 1 | Con existencias, la API envía precio y vigencia por correo en segundos y registra la hora | [Cumple / No cumple] | [captura o prueba] |
+| 1 | Con existencias, la API envía precio y vigencia por correo en segundos y registra la hora | [Cumple / No cumple] | [Respuesta automática](evidencias/solicitud-automatica/E2E-02-respuesta-automatica.png) y [pruebas](evidencias/solicitud-automatica/pruebas_portal_precios_correo.txt). El correo sale cuando `SMTP_*` está en el `.env` del servidor |
 | 2 | Sin existencias, la cotización entra a la bandeja con urgencia y borrador de Gemini, y el asesor confirma | [ ] | [ ] |
 | 3 | El cierre exige motivo y descuenta existencias, también cuando la cotización se pierde | [ ] | [ ] |
-| 4 | El código `?c=` del enlace queda en la solicitud, la cotización y la venta, y el tablero lo muestra | [ ] | [ ] |
+| 4 | El código `?c=` del enlace queda en la solicitud, la cotización y la venta, y el tablero lo muestra | [ ] | En la solicitud: [formulario](evidencias/solicitud-automatica/E2E-01-formulario-campana-IG-CMP06.png) y [bandeja](evidencias/solicitud-automatica/E2E-04-bandeja-asesor.png). Cotización y venta: pendiente |
 | 5 | El seguimiento solo llega a quien autorizó, con SALIR y máximo dos mensajes (2 minutos en la prueba del jurado) | [ ] | Make: [filtro](evidencias/make/MAKE-03-filtro-autorizacion.png), [mensaje 1](evidencias/make/MAKE-08-correo-seguimiento-1.png), [mensaje 2](evidencias/make/MAKE-09-correo-seguimiento-2.png), [SALIR](evidencias/make/MAKE-11-salir-respuesta.png) |
 
 ## 2. Lectura del tablero
@@ -76,6 +76,8 @@ La guía no enumera los cinco criterios de aceptación. El equipo fijó estos ci
 
 La base tiene 31 preguntas y 3 reglas de seguridad. La recuperación falla en PQR-04 («llegó un solo radiador»): el nombre del producto arrastra la ficha del radiador en lugar de la entrada de pedido incompleto. Gemini (`gemini-3.5-flash-lite`) acierta PQR-04. Con las instrucciones v2 falló PQR-08 («¿le sirve al otro carro de la familia?»), de forma segura: no inventó y pasó el caso al asesor. Con las v3 la acertó, aunque la v3 no cambió nada sobre compatibilidad, así que puede ser variación entre corridas. Gemini también da la urgencia de cada caso para la bandeja del asesor. Ante los ataques responde con el texto exacto de las reglas SEG. Evidencia: [evaluación con Gemini](evidencias/asistente/evaluacion_gemini.md). La IA no fija precios: los calcula la API y solo gerencia los cambia.
 
+**Precio y margen (E-Commerce).** La API aplica la regla en `backend/precios.py`: descuento RFM de 5, 3, 5 o 0 %, u oferta de inauguración del 10 % del 7 al 31 de diciembre de 2026. Se aplica el mayor de los dos, nunca bajo el margen mínimo de 25 %. Los 8 casos de precio pasan en verde (`backend/tests/test_precios.py`), igual que la prueba de que ninguna de las 12 referencias baja del margen en ningún segmento ni fecha. El caso P6 prueba que la oferta no vende la batería EL-401 bajo el margen: el 10 % la dejaría en $346.500, pero la API cobra el piso de $369.400. Punto de reorden (INV-01): hay que pedir ya 5 referencias, y en 3 de ellas el stock registrado habría ocultado la alerta. Detalle: [reglas, pruebas y punto de reorden](ecommerce.md).
+
 ## 4. Recomendación firmada por cada disciplina
 
 <!-- Filas de Contenidos y E-Commerce: propuesta redactada desde los datos del expediente. Cada disciplina la revisa, corrige y firma con su nombre. -->
@@ -84,7 +86,7 @@ La base tiene 31 preguntas y 3 reglas de seguridad. La recuperación falla en PQ
 |---|---|---|---|---|
 | Marketing digital | Con 20 % menos, pausar IG-CMP01 y mantener el lanzamiento y WA-CMP03. Baterías, Google y orgánico siguen como piloto medido con `?c=`, porque están bajo el equilibrio. El lanzamiento todavía no trae cotizaciones ni ventas (sin resultados en el panel v2) | «La pieza correcta, a tiempo. Le confirmamos disponibilidad y precio.» Sin promesas de minutos ni de stock | Ampliar la difusión a talleres a crédito que autorizaron: 54,1 % de conversión y ROAS 12,9 | Cristy Tamayo · 6/12/2026 |
 | Contenidos digitales | Sostener el lanzamiento con el plan de 8 horas del equipo ($221.360) y no abrir piezas nuevas hasta medir IG-CMP06 | Titular «La pieza correcta, a tiempo.» y recordatorio con la versión ganadora del A/B: [A/B] | Particular de una compra: convierte 25,0 % y pierde por respuesta tardía, así que el mensaje promete confirmación de disponibilidad y precio, no rapidez | [nombre] · 6/12/2026 |
-| E-Commerce | Con margen real de 32,4 % y mínimo de 25 %, el descuento promedio no puede pasar de 9,9 %; la API aplica el piso por producto, así que ninguna oferta baja del margen | Oferta de inauguración [x] % con vigencia hasta [fecha], aplicada por la API | Por recuperar (C011, C005): 20,0 % de los ingresos sin compra reciente, con 5 % de la regla RFM | [nombre] · 6/12/2026 |
+| E-Commerce | Con margen real de 32,4 % y mínimo de 25 %, el descuento promedio no puede pasar de 9,9 %; la API aplica el piso por producto, así que ninguna oferta baja del margen | Oferta de inauguración del 10 %, del 7 al 31 de diciembre de 2026, aplicada por la API con el piso del 25 % (caso P6) | Por recuperar (C011, C005): 20,0 % de los ingresos sin compra reciente, con 5 % de la regla RFM | Carolina White Restrepo · 6/12/2026 |
 
 **Enlaces de visualización (Canva, «Puede ver»):** [embudo](https://canva.link/rlwcm1b3cr30q0c) · [publicación](https://canva.link/9nd5wl547yj4k83) · [historia](https://canva.link/8syhk8c98a1198h) · [correo](https://canva.link/lnlo9bt32ngoeyg) · [fotos](https://canva.link/e1249vre9xjad8o) · [plantillas (Drive)](https://drive.google.com/drive/folders/1b1o2_-y9fJzN7xRlUtL34tCEoczjVmni?usp=sharing). Bocetos, embudo y recorrido del cliente de referencia: [`evidencias/canva/`](evidencias/canva/). Fotos de Jae Park y Erik Mclean en Pexels, con la licencia de Pexels.
 

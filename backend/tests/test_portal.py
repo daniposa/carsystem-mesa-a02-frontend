@@ -8,6 +8,7 @@ import io
 import sqlite3
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -18,6 +19,7 @@ import catalog
 import db
 import init_db
 import portal
+import precios
 from users import get_user_by_email
 
 
@@ -38,7 +40,11 @@ class PortalTest(unittest.TestCase):
         self.path = Path(self.tmp.name) / "test.db"
         with contextlib.redirect_stdout(io.StringIO()):
             init_db.create_database(self.path)
-        for p in (mock.patch.object(db, "DB_PATH", self.path), mock.patch.object(portal, "_limite_ip", mock.Mock(permitir=lambda ip: True))):
+        # Fecha fija fuera de la oferta de inauguración (7 al 31 dic 2026): estas pruebas miden la
+        # lista y las reglas de gerencia; la oferta y el RFM se prueban en test_integracion_ecommerce.py.
+        fuera_de_oferta = date(2027, 1, 15)
+        for p in (mock.patch.object(db, "DB_PATH", self.path), mock.patch.object(portal, "_limite_ip", mock.Mock(permitir=lambda ip: True)),
+                  mock.patch.object(precios, "hoy", return_value=fuera_de_oferta), mock.patch.object(portal, "hoy", return_value=fuera_de_oferta)):
             p.start()
             self.addCleanup(p.stop)
 

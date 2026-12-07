@@ -1,0 +1,81 @@
+Pruebas automáticas del portal, el precio y el correo (rama ecommerce/precios-y-solicitud, 06/12/2026)
+Comando, desde backend/:  .venv/Scripts/python -m unittest -v tests.test_precios tests.test_portal tests.test_integracion_ecommerce tests.test_make_webhooks
+Cada prueba usa una base temporal creada desde schema.sql y los CSV; el SMTP real queda apagado (tests/__init__.py).
+
+test_la_oferta_empieza_el_7_de_diciembre (tests.test_precios.CasosDePrecio.test_la_oferta_empieza_el_7_de_diciembre) ... ok
+test_los_descuentos_no_se_suman (tests.test_precios.CasosDePrecio.test_los_descuentos_no_se_suman) ... ok
+test_p1_descuento_de_segmento_margen_alto (tests.test_precios.CasosDePrecio.test_p1_descuento_de_segmento_margen_alto) ... ok
+test_p2_el_piso_corta_el_descuento_del_alternador (tests.test_precios.CasosDePrecio.test_p2_el_piso_corta_el_descuento_del_alternador) ... ok
+test_p3_descuento_intermedio (tests.test_precios.CasosDePrecio.test_p3_descuento_intermedio) ... ok
+test_p4_segmento_no_reconocido_paga_lista (tests.test_precios.CasosDePrecio.test_p4_segmento_no_reconocido_paga_lista) ... ok
+test_p5_oferta_de_inauguracion_vigente (tests.test_precios.CasosDePrecio.test_p5_oferta_de_inauguracion_vigente) ... ok
+test_p6_oferta_no_baja_del_margen_minimo (tests.test_precios.CasosDePrecio.test_p6_oferta_no_baja_del_margen_minimo) ... ok
+test_p7_ultimo_dia_de_la_oferta_todavia_aplica (tests.test_precios.CasosDePrecio.test_p7_ultimo_dia_de_la_oferta_todavia_aplica) ... ok
+test_p8_oferta_vencida_vuelve_a_lista (tests.test_precios.CasosDePrecio.test_p8_oferta_vencida_vuelve_a_lista) ... ok
+test_cartera_rfm_cargada (tests.test_precios.ConLaBase.test_cartera_rfm_cargada) ... ok
+test_los_8_casos_del_csv_con_lista_y_costo_de_la_base (tests.test_precios.ConLaBase.test_los_8_casos_del_csv_con_lista_y_costo_de_la_base) ... ok
+test_ningun_precio_baja_del_margen_minimo (tests.test_precios.ConLaBase.test_ningun_precio_baja_del_margen_minimo) ... ok
+test_sku_inexistente (tests.test_precios.ConLaBase.test_sku_inexistente) ... ok
+test_base_antigua_recibe_tabla_y_columnas_sin_perder_datos (tests.test_portal.TestActualizarBase.test_base_antigua_recibe_tabla_y_columnas_sin_perder_datos) ... ok
+test_todas_las_tablas_tienen_permisos (tests.test_portal.TestApi.test_todas_las_tablas_tienen_permisos) ... ok
+test_catalogo_completo_con_compatibilidad (tests.test_portal.TestCatalogo.test_catalogo_completo_con_compatibilidad) ... ok
+test_la_regla_respeta_el_margen_minimo (tests.test_portal.TestCatalogo.test_la_regla_respeta_el_margen_minimo) ... ok
+test_precio_por_segmento_sale_de_reglas (tests.test_portal.TestCatalogo.test_precio_por_segmento_sale_de_reglas) ... ok
+test_producto_nuevo_aparece_sin_cambiar_el_frontend (tests.test_portal.TestCatalogo.test_producto_nuevo_aparece_sin_cambiar_el_frontend) ... ok
+test_cada_cliente_ve_solo_lo_suyo (tests.test_portal.TestCliente.test_cada_cliente_ve_solo_lo_suyo) ... ok
+test_cliente_taller_vinculado_por_correo (tests.test_portal.TestCliente.test_cliente_taller_vinculado_por_correo) ... ok
+test_personal_interno_no_usa_las_rutas_de_cliente (tests.test_portal.TestCliente.test_personal_interno_no_usa_las_rutas_de_cliente) ... ok
+test_campana (tests.test_portal.TestPublico.test_campana) ... ok
+test_faq_solo_entradas_generales (tests.test_portal.TestPublico.test_faq_solo_entradas_generales) ... ok
+test_carrito_agrupa_y_une_referencias_repetidas (tests.test_portal.TestSolicitudes.test_carrito_agrupa_y_une_referencias_repetidas) ... ok
+test_codigo_de_campana (tests.test_portal.TestSolicitudes.test_codigo_de_campana) ... ok
+test_con_existencias_responde_automaticamente (tests.test_portal.TestSolicitudes.test_con_existencias_responde_automaticamente) ... ok
+test_limite_por_ip (tests.test_portal.TestSolicitudes.test_limite_por_ip) ... ok
+test_sin_existencias_queda_para_el_asesor (tests.test_portal.TestSolicitudes.test_sin_existencias_queda_para_el_asesor) ... ok
+test_validaciones (tests.test_portal.TestSolicitudes.test_validaciones) ... ok
+test_upgrade_crea_lo_nuevo_y_no_repite (tests.test_integracion_ecommerce.ActualizacionDeUnaBaseAnterior.test_upgrade_crea_lo_nuevo_y_no_repite) ... ok
+test_cotizaciones_del_lanzamiento (tests.test_integracion_ecommerce.AtribucionDeCampana.test_cotizaciones_del_lanzamiento) ... ok
+test_embudo_por_codigo_de_punta_a_punta (tests.test_integracion_ecommerce.AtribucionDeCampana.test_embudo_por_codigo_de_punta_a_punta) ... ok
+test_no_se_vende_mas_de_lo_que_hay (tests.test_integracion_ecommerce.CierreConMotivo.test_no_se_vende_mas_de_lo_que_hay) ... ok
+test_perdida_sin_motivo_se_rechaza (tests.test_integracion_ecommerce.CierreConMotivo.test_perdida_sin_motivo_se_rechaza) ... ok
+test_venta_descuenta_el_conteo_fisico_y_reabrir_lo_devuelve (tests.test_integracion_ecommerce.CierreConMotivo.test_venta_descuenta_el_conteo_fisico_y_reabrir_lo_devuelve) ... ok
+test_contacto_celular_no_envia_correo (tests.test_integracion_ecommerce.CorreoDeLaCotizacion.test_contacto_celular_no_envia_correo) ... ok
+test_envia_un_correo_con_precio_y_vigencia (tests.test_integracion_ecommerce.CorreoDeLaCotizacion.test_envia_un_correo_con_precio_y_vigencia) ... ok
+test_no_se_pueden_inyectar_cabeceras_en_el_correo (tests.test_integracion_ecommerce.CorreoDeLaCotizacion.test_no_se_pueden_inyectar_cabeceras_en_el_correo) ... ok
+test_si_el_envio_falla_la_cotizacion_queda (tests.test_integracion_ecommerce.CorreoDeLaCotizacion.test_si_el_envio_falla_la_cotizacion_queda) ... No se pudo enviar el correo del pedido P-883340: OSError
+ok
+test_sin_existencias_no_hay_correo_automatico (tests.test_integracion_ecommerce.CorreoDeLaCotizacion.test_sin_existencias_no_hay_correo_automatico) ... ok
+test_sin_smtp_configurado_no_dice_que_envio (tests.test_integracion_ecommerce.CorreoDeLaCotizacion.test_sin_smtp_configurado_no_dice_que_envio) ... ok
+test_un_solo_correo_por_carrito (tests.test_integracion_ecommerce.CorreoDeLaCotizacion.test_un_solo_correo_por_carrito) ... ok
+test_cliente_con_sesion_recibe_su_descuento_rfm (tests.test_integracion_ecommerce.PrecioEnElPortal.test_cliente_con_sesion_recibe_su_descuento_rfm) ... ok
+test_consulta_del_asesor_usa_la_misma_regla (tests.test_integracion_ecommerce.PrecioEnElPortal.test_consulta_del_asesor_usa_la_misma_regla) ... ok
+test_la_vigencia_no_pasa_del_fin_de_la_oferta (tests.test_integracion_ecommerce.PrecioEnElPortal.test_la_vigencia_no_pasa_del_fin_de_la_oferta) ... ok
+test_oferta_de_inauguracion_en_el_portal (tests.test_integracion_ecommerce.PrecioEnElPortal.test_oferta_de_inauguracion_en_el_portal) ... ok
+test_p6_la_oferta_no_baja_del_margen_minimo_en_el_portal (tests.test_integracion_ecommerce.PrecioEnElPortal.test_p6_la_oferta_no_baja_del_margen_minimo_en_el_portal) ... ok
+test_se_aplica_el_mayor_entre_regla_de_gerencia_rfm_y_oferta (tests.test_integracion_ecommerce.PrecioEnElPortal.test_se_aplica_el_mayor_entre_regla_de_gerencia_rfm_y_oferta) ... ok
+test_visitante_paga_lista_fuera_de_la_oferta (tests.test_integracion_ecommerce.PrecioEnElPortal.test_visitante_paga_lista_fuera_de_la_oferta) ... ok
+test_la_respuesta_automatica_entra_al_tiempo_de_respuesta (tests.test_integracion_ecommerce.TableroTiempoDeRespuesta.test_la_respuesta_automatica_entra_al_tiempo_de_respuesta) ... ok
+test_sin_respuesta_no_cuenta_todavia (tests.test_integracion_ecommerce.TableroTiempoDeRespuesta.test_sin_respuesta_no_cuenta_todavia) ... ok
+test_base_sin_tabla_nueva_usa_campanas (tests.test_make_webhooks.TestMake.test_base_sin_tabla_nueva_usa_campanas) ... ok
+test_cifras_de_marketing_coinciden_con_el_panel (tests.test_make_webhooks.TestMake.test_cifras_de_marketing_coinciden_con_el_panel) ... ok
+test_dos_fallas_quedan_registradas_sin_lanzar (tests.test_make_webhooks.TestMake.test_dos_fallas_quedan_registradas_sin_lanzar) ... ok
+test_el_registro_no_guarda_la_url (tests.test_make_webhooks.TestMake.test_el_registro_no_guarda_la_url) ... ok
+test_funciona_sin_columna_correo (tests.test_make_webhooks.TestMake.test_funciona_sin_columna_correo) ... ok
+test_otras_tablas_no_avisan (tests.test_make_webhooks.TestMake.test_otras_tablas_no_avisan) ... ok
+test_reintenta_una_vez_y_registra (tests.test_make_webhooks.TestMake.test_reintenta_una_vez_y_registra) ... ok
+test_roas_igual_al_ejemplo_de_make (tests.test_make_webhooks.TestMake.test_roas_igual_al_ejemplo_de_make) ... ok
+test_roas_no_lleva_cliente_id (tests.test_make_webhooks.TestMake.test_roas_no_lleva_cliente_id) ... ok
+test_seguimiento_con_autorizacion (tests.test_make_webhooks.TestMake.test_seguimiento_con_autorizacion) ... ok
+test_semaforo (tests.test_make_webhooks.TestMake.test_semaforo) ... ok
+test_sin_autorizacion_no_sale_ningun_dato (tests.test_make_webhooks.TestMake.test_sin_autorizacion_no_sale_ningun_dato) ... ok
+test_sin_url_no_envia (tests.test_make_webhooks.TestMake.test_sin_url_no_envia) ... ok
+
+----------------------------------------------------------------------
+Ran 66 tests in 16.040s
+
+OK
+
+== Asistente de PQR (LLM), para confirmar que no se dañó:  .venv/Scripts/python -m unittest discover -s asistente/tests -t .
+Ran 48 tests in 0.145s
+
+OK

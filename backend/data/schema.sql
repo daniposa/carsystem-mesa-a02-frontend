@@ -34,6 +34,24 @@ CREATE TABLE clientes (
     correo                  TEXT             -- para el seguimiento por Make (solo con autorización)
 );
 
+-- Cartera RFM de E-Commerce (data/rfm_clientes.csv): segmento y descuento por cliente.
+-- Solo la ve gerencia (sección tablero_gerencial). precios.py lee de aquí el segmento.
+CREATE TABLE rfm_clientes (
+    cliente_id        TEXT PRIMARY KEY REFERENCES clientes(cliente_id),
+    tipo              TEXT CHECK (tipo IN ('Taller','Particular')),
+    dias_sin_comprar  INTEGER CHECK (dias_sin_comprar >= 0),
+    n_ventas          INTEGER CHECK (n_ventas >= 0),
+    ingresos_cop      INTEGER CHECK (ingresos_cop >= 0),
+    puntaje_r         INTEGER CHECK (puntaje_r BETWEEN 1 AND 3),
+    puntaje_f         INTEGER CHECK (puntaje_f BETWEEN 1 AND 3),
+    puntaje_m         INTEGER CHECK (puntaje_m BETWEEN 1 AND 3),
+    codigo_rfm        TEXT,
+    total_rfm         INTEGER,
+    segmento          TEXT NOT NULL CHECK (segmento IN ('Campeones','Leales','Por recuperar','Nuevos u ocasionales')),
+    descuento         REAL NOT NULL CHECK (descuento BETWEEN 0 AND 0.10),
+    autoriza_contacto TEXT CHECK (autoriza_contacto IN ('Sí','No'))
+);
+
 CREATE TABLE productos (
     sku                   TEXT PRIMARY KEY,
     producto              TEXT NOT NULL,
@@ -345,7 +363,8 @@ CREATE TABLE respuestas (
     precio_calculado INTEGER CHECK (precio_calculado >= 0),
     vigencia_hasta   TEXT,
     enviada_en       TEXT NOT NULL DEFAULT (datetime('now')),
-    segundos_respuesta INTEGER CHECK (segundos_respuesta >= 0)
+    segundos_respuesta INTEGER CHECK (segundos_respuesta >= 0),
+    correo_estado    TEXT CHECK (correo_estado IN ('enviado','no_configurado','error','sin_correo'))
 );
 
 -- KPI 5 (recuperadas) y KPI 9 (A/B del recordatorio)
@@ -490,9 +509,30 @@ WHERE inversion_cop > 0;
 
 -- NOTA KPI 1 (mediana): SQLite NO tiene MEDIAN. Se expone horas_respuesta cruda
 -- y la mediana se calcula en Power BI (DAX MEDIAN), como pide la guía.
+-- Histórico (cotizaciones.csv) + MVP: horas entre la solicitud y su primera respuesta
+-- (automática o del asesor). Así la mediana cambia en cuanto el MVP responde.
 CREATE VIEW v_tiempo_respuesta AS
 SELECT cotizacion_id, fecha, horas_respuesta FROM cotizaciones
-WHERE horas_respuesta IS NOT NULL;
+WHERE horas_respuesta IS NOT NULL
+UNION ALL
+SELECT 'S-' || s.solicitud_id, substr(s.fecha_hora, 1, 10),
+       ROUND(MAX(julianday(r.enviada_en) - julianday(s.fecha_hora), 0) * 24, 4)
+FROM solicitudes s
+JOIN respuestas r ON r.respuesta_id = (SELECT MIN(respuesta_id) FROM respuestas WHERE solicitud_id = s.solicitud_id);
+
+-- Atribución de punta a punta (Marketing): la cotización (respuestas) y la venta (solicitud
+-- ganada) heredan el código ?c= de su solicitud. Sin código: «sin canal», no se reparte a ojo.
+CREATE VIEW v_embudo_campana AS
+SELECT COALESCE(s.codigo_campana, 'sin canal') AS codigo_campana,
+       COUNT(*) AS solicitudes,
+       SUM(EXISTS (SELECT 1 FROM respuestas r WHERE r.solicitud_id = s.solicitud_id)) AS cotizadas,
+       SUM(s.estado = 'ganada') AS ventas,
+       SUM(s.estado = 'perdida') AS perdidas,
+       COALESCE(SUM(CASE WHEN s.estado = 'ganada' THEN (
+           SELECT r.precio_calculado FROM respuestas r WHERE r.solicitud_id = s.solicitud_id
+           ORDER BY r.respuesta_id DESC LIMIT 1) END), 0) AS ingresos_cop
+FROM solicitudes s
+GROUP BY COALESCE(s.codigo_campana, 'sin canal');
 
 -- KPI 2 · Respuestas automáticas % (0 hasta que el MVP registre respuestas)
 CREATE VIEW v_respuestas_automaticas AS
@@ -567,6 +607,42 @@ WHEN (NEW.valor_cop * 1.0 / NEW.cantidad) <
      (SELECT costo_promedio_cop FROM inventario WHERE sku = NEW.sku)
 BEGIN
     SELECT RAISE(ABORT, 'Precio unitario por debajo del costo (margen negativo)');
+END;
+
+-- Componente 5: cierre con motivo, que descuenta existencias. En la base, para que valga
+-- venga el cambio de donde venga (portal administrativo, API o consulta directa).
+CREATE TRIGGER trg_solicitud_perdida_motivo
+BEFORE UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN NEW.estado = 'perdida' AND TRIM(COALESCE(NEW.motivo, '')) = ''
+BEGIN
+    SELECT RAISE(ABORT, 'El motivo es obligatorio al cerrar una solicitud como perdida');
+END;
+
+CREATE TRIGGER trg_solicitud_ganada_stock
+BEFORE UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN NEW.estado = 'ganada' AND OLD.estado <> 'ganada'
+     AND COALESCE((SELECT stock_fisico FROM inventario WHERE sku = NEW.sku), 0) < NEW.cantidad
+BEGIN
+    SELECT RAISE(ABORT, 'No hay existencias suficientes en el conteo físico para cerrar la venta');
+END;
+
+CREATE TRIGGER trg_solicitud_ganada_descuenta
+AFTER UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN NEW.estado = 'ganada' AND OLD.estado <> 'ganada'
+BEGIN
+    UPDATE inventario SET stock_fisico = stock_fisico - NEW.cantidad WHERE sku = NEW.sku;
+END;
+
+-- Si una venta se reabre (deja de estar ganada), las unidades vuelven al conteo.
+CREATE TRIGGER trg_solicitud_reabierta_devuelve
+AFTER UPDATE OF estado ON solicitudes
+FOR EACH ROW
+WHEN OLD.estado = 'ganada' AND NEW.estado <> 'ganada'
+BEGIN
+    UPDATE inventario SET stock_fisico = stock_fisico + NEW.cantidad WHERE sku = NEW.sku;
 END;
 
 -- (Opcional) Auditoría automática de cambios de precio en productos.

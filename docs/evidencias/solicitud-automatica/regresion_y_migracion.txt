@@ -1,0 +1,26 @@
+Regresión y actualización de la base · 06/12/2026 23:30 (hora de Colombia)
+La base de datos no se sube al repositorio (.gitignore). La API la crea al arrancar si no existe
+(init_db.create_database) y, si existe, le agrega lo que falte sin borrar datos (init_db.upgrade_database).
+
+== 1. Pruebas automáticas (detalle en pruebas_portal_precios_correo.txt)
+   Ran 66 tests in 16.040s
+   OK
+   Ran 48 tests in 0.145s
+   OK
+   (la primera línea es el backend: precio, portal, correo, campaña, cierre, tablero y Make; la segunda, el asistente de PQR con Gemini simulado)
+
+== 2. Base nueva: la API la crea sola
+   arranque sin base | existe antes de arrancar: False
+  API arranca; /docs 200 | /api/precios sin token 401
+  faltan: nada | rfm filas: 12 | respuestas.correo_estado: True | v_embudo_campana: 0 filas | v_tiempo_respuesta: 96 filas
+
+== 3. Base anterior a E-Commerce (creada con el código del commit 9405f4c)
+-- migrar_make.py, primera corrida (llena clientes.correo; también crea las tablas nuevas)
+columna respuestas.correo_estado agregada
+tabla rfm_clientes creada con 12 filas
+-- migrar_make.py, segunda corrida
+nada que hacer: la base ya estaba actualizada
+-- la API arranca sobre esa base y completa vistas y triggers
+   arranque con base anterior | existe antes de arrancar: True
+  API arranca; /docs 200 | /api/precios sin token 401
+  faltan: nada | rfm filas: 12 | respuestas.correo_estado: True | v_embudo_campana: 0 filas | v_tiempo_respuesta: 96 filas
