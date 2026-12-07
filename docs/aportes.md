@@ -57,7 +57,7 @@ git log --all --author="<nombre o usuario>" --name-only
 | Pruebas automáticas: 8 casos de precio (P6: la oferta no baja del margen) y margen en las 12 referencias; integración del portal con precio, correo, atribución, cierre y tablero; prueba de punta a punta del portal | 8 · E-Commerce; 2–5 · Flujo | `backend/tests/test_precios.py`, `backend/tests/test_integracion_ecommerce.py`, `backend/tests/e2e_portal.py` · [precios](evidencias/ecommerce/pruebas_precios.txt), [portal con correo real](evidencias/solicitud-automatica/e2e_portal_resultado_correo_real.txt) |
 | Punto de reorden contra el conteo físico (INV-01) y cartera RFM cargada en la base para la regla de precio | 8 · E-Commerce | `acc0e5f` · `backend/data/ecommerce/punto-reorden.csv`, `backend/data/rfm_clientes.csv` (tabla `rfm_clientes`) |
 | Documentación: informe de negocio y comprobación de Marketing, nota de uso de IA, tabla de aportes e instrucciones de E-Commerce | Entrega | `09e2a51`, `060de35`, `39b9742` · `docs/negocio.md`, `docs/nota_ia.md`, `docs/aportes.md`, `docs/instrucciones.md` |
-| Subida al repositorio del contenido de E-Commerce hecho por Cristina Tamayo (ver su sección) | 8 · Frente de negocio | `76ba974` · `docs/evidencias/canva/` |
+| Subida al repositorio del contenido de E-Commerce hecho por Cristina Tamayo (ver su sección) | 8 · Frente de negocio | `5adb402` · `docs/evidencias/canva/` |
 | Lista de integrantes | Entrega | `c704222` · `integrantes.txt` |
 
 ### Brayan Aguirre Palacio y Santiago Sánchez · frontend
@@ -87,10 +87,10 @@ Brayan y Santiago hicieron juntos todo el trabajo del frontend. Los commits sali
 | Base de conocimiento probada: 31 preguntas + 3 reglas contra la manipulación | 8 · Contenidos (base de conocimiento) | `73d8952` (subido por Daniela) · `backend/data/marketing/base-conocimiento-probada.xlsx`, `backend/data/base_conocimiento.csv` (cargado en la tabla `base_conocimiento`) |
 | Escenarios de Make: seguimiento (máx. 2 mensajes, SALIR) y alerta de ROAS | 8 · Marketing digital | `34113d3` (subido por Carolina) · `docs/evidencias/make/` |
 | Informe de negocio: lectura del tablero, conversión por segmento y recomendación de Marketing | Informe de negocio | `09e2a51` (subido por Carolina) · `docs/negocio.md` |
-| Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | `76ba974` (subido por Carolina) · enlaces de Canva en `docs/negocio.md` · embudo y bocetos en `docs/evidencias/canva/` |
-| Diagrama del recorrido del cliente por segmento (taller y particular, de la entrada con `?c=` al seguimiento en Make) y plantillas de Canva | 8 · E-Commerce | `76ba974` (subido por Carolina) · `docs/evidencias/canva/REFERENCIA-diagrama-recorrido-cliente.pdf` · [plantillas en Drive](https://drive.google.com/drive/folders/1b1o2_-y9fJzN7xRlUtL34tCEoczjVmni?usp=sharing) |
+| Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | `5adb402` (subido por Carolina) · enlaces de Canva en `docs/negocio.md` · embudo y bocetos en `docs/evidencias/canva/` |
+| Diagrama del recorrido del cliente por segmento (taller y particular, de la entrada con `?c=` al seguimiento en Make) y plantillas de Canva | 8 · E-Commerce | `5adb402` (subido por Carolina) · `docs/evidencias/canva/REFERENCIA-diagrama-recorrido-cliente.pdf` · [plantillas en Drive](https://drive.google.com/drive/folders/1b1o2_-y9fJzN7xRlUtL34tCEoczjVmni?usp=sharing) |
 
 ## Notas
 
-- Algunos archivos se subieron desde la cuenta de otra persona: el trabajo de marketing de Cristina Tamayo lo subió Daniela Posada en los commits `73d8952` y `a44124f`, por eso esos commits aparecen a nombre de Daniela. El contenido de E-Commerce de Cristina (recorrido del cliente, embudo y bocetos) lo subió Carolina White en `76ba974`. El trabajo de frontend de Santiago Sánchez está en los commits de Brayan Aguirre, porque lo hicieron en pareja.
+- Algunos archivos se subieron desde la cuenta de otra persona: el trabajo de marketing de Cristina Tamayo lo subió Daniela Posada en los commits `73d8952` y `a44124f`, por eso esos commits aparecen a nombre de Daniela. El contenido de E-Commerce de Cristina (recorrido del cliente, embudo y bocetos) lo subió Carolina White en `5adb402`. El trabajo de frontend de Santiago Sánchez está en los commits de Brayan Aguirre, porque lo hicieron en pareja.
 - El uso de IA en el código y los textos se declara en la nota de IA del repositorio.
