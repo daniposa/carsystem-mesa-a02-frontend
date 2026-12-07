@@ -1,0 +1,3 @@
+# Scripts de arranque: cada sistema con su fin de línea, sin importar cómo se clone.
+*.bat text eol=crlf
+*.sh  text eol=lf

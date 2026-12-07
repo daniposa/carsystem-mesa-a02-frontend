@@ -1,0 +1,77 @@
+Verificación de controles · 2026-12-06 23:44 · rama asistente/llm-pqr · commit a465872
+Base temporal creada desde schema.sql y los CSV; sin Gemini, sin correos y sin Make.
+
+
+1. Acceso autenticado
+  [CUMPLE] Inicio de sesión con la librería del framework (OAuth2 de FastAPI + JWT)
+      clave incorrecta -> 401; clave correcta -> 200 con token
+  [CUMPLE] Contraseñas guardadas con hash (Argon2id, pwdlib)
+      usuarios.password_hash empieza por $argon2id$... y no contiene la clave
+  [CUMPLE] Ninguna contraseña en texto plano en la base
+      0 usuarios con password_hash que no es Argon2id
+  [CUMPLE] Permisos por rol: solo gerencia modifica precios
+      asesor -> 403 «Not allowed for your role», precio sin cambio (385000); gerencia -> 200, precio 386000
+  [CUMPLE] En rol_permiso, solo gerencia tiene la sección precios con escritura
+      roles con escritura en precios: ['gerencia']
+  [CUMPLE] Verificación: la bandeja sin sesión la rechaza la API
+      GET /api/solicitudes sin token -> 401; con token falso -> 401
+
+2. Validación de entradas en la API
+  [CUMPLE] Restricciones en la base de datos (CHECK, NOT NULL, FOREIGN KEY, trigger de margen)
+      precio -5000 por la API -> 422; por SQL directo, sin la API -> «CHECK constraint failed: precio_cop >= 0»
+  [CUMPLE] La API valida tipos y rangos antes de llegar a la base (Pydantic)
+      solicitud con cantidad 0 -> 422
+  [CUMPLE] Consultas parametrizadas: los valores van con «?», nunca pegados al SQL
+      18 líneas de SQL con f-string revisadas: solo interpolan nombres de tablas y columnas del esquema y los «?»; interpolaciones dudosas: ninguna
+  [CUMPLE] Verificación: texto malicioso en el buscador y en los formularios
+      búsqueda de 3 textos de inyección por referencia -> [404, 404, 404]; SKU con DROP TABLE en el portal -> 422; nombre con inyección y <script> -> 201, guardado como texto literal; productos antes/después: 12/12
+  [CUMPLE] El buscador del portal filtra en el navegador y pinta el texto como texto (createTextNode), sin innerHTML
+      comercial.js: el() crea nodos de texto; innerHTML solo en íconos SVG fijos
+
+3. Protección de secretos
+  [CUMPLE] Claves en backend/.env, excluido del repositorio
+      .env en el repositorio: ninguno; en la historia: nunca; regla de .gitignore: .gitignore:4:.env	backend/.env
+  [CUMPLE] Verificación: revisión del repositorio (claves de Gemini, llaves privadas, .env.example vacío)
+      claves o llaves en archivos rastreados: ninguna; valores en .env.example: vacíos
+
+4. Uso exclusivo de datos del caso
+  [CUMPLE] Verificación: carga única desde los CSV del expediente (init_db.py)
+      14 CSV en backend/data; filas en la base = filas del CSV en cada tabla
+  [AVISO] Clientes de prueba con correos del equipo
+      clientes con correo: ['C001 cliente_taller@email.com', 'C007 cliente_particular@email.com']. Son direcciones de relleno (@email.com, dominio de un tercero): reemplazarlas por correos del equipo antes de enviar correos reales.
+
+5. Trazabilidad
+  [CUMPLE] Usuario y hora de cada cambio de estado
+      solicitud 1 cotizada -> perdida: auditoria = ('UPDATE', 'asesor1@carsystem.co', '2026-12-07 04:44:05'), con el valor anterior y el nuevo
+  [CUMPLE] Usuario y hora de cada cambio de precio
+      EL-401: auditoria = ('UPDATE', 'gerencia@carsystem.co', '2026-12-07 04:44:04')
+  [CUMPLE] Verificación: consulta del registro (GET /api/auditoria, solo gerencia y admin)
+      gerencia -> 200 con 4 registros; asesor -> 403; la API no ofrece PATCH ni DELETE sobre auditoria
+  [CUMPLE] El registro no se puede editar ni borrar por la API
+      DELETE /api/auditoria/1 -> 405
+
+6. Respaldo y restauración
+  [CUMPLE] Copia del archivo de la base (respaldo.py crear, copia en línea de SQLite)
+      carsystem-20261206-234405.db: 282624 bytes
+  [CUMPLE] Verificación: borrado y restauración de la base
+      base borrada (catálogo -> 500); restaurada: solicitudes y auditoría (1, 4) -> (1, 4); inicio de sesión después -> 200
+  [CUMPLE] La restauración rechaza un archivo que no es una base válida
+      restaurar un archivo de texto -> DatabaseError
+
+7. Límites de la IA
+  [CUMPLE] La clave de Gemini solo existe en la API (backend/.env, asistente/gemini.py)
+      el frontend no menciona GEMINI_API_KEY ni contiene claves; el navegador habla solo con la API
+  [CUMPLE] La IA clasifica y redacta solo para usuarios internos (borrador para el asesor)
+      POST /api/asistente/borrador sin sesión -> 401
+  [CUMPLE] Verificación: el borrador no se envía sin confirmación del asesor
+      antes de aprobar el cliente ve respuesta=None, estado pendiente; el asesor aprueba -> 200; después ve la respuesta. Revisión: ('aprobada', 'asesor1@carsystem.co', '2026-12-07 04:44:06')
+  [CUMPLE] Solo un asesor puede confirmar
+      aprobar sin sesión -> 401
+
+8. Comando de levantado del MVP
+  [CUMPLE] iniciar.bat e iniciar.sh: entorno virtual, dependencias, .env, base con los CSV y API en localhost
+      pasos que faltan: ninguno
+  [CUMPLE] La API crea la base y carga los CSV si no existe (main.py -> init_db.create_database)
+      main.py al arrancar
+
+Resumen: 27 cumplen, 0 no cumplen, 1 avisos.

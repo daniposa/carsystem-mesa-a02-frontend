@@ -10,7 +10,7 @@ No hace falta instalar nada para probar el MVP:
 | Portal administrador | https://18-214-36-199.sslip.io/carsystem-admin.html |
 | Documentación de la API | https://18-214-36-199.sslip.io/docs |
 
-Los pasos siguientes son para levantarlo en local.
+Los pasos siguientes son para levantarlo en local. **Atajo:** `iniciar.bat` (Windows) o `./iniciar.sh` (Linux y macOS), en la raíz del repositorio, hacen los pasos 1, 2 y 4 de una vez ([README](../README.md)).
 
 Todos los comandos se ejecutan desde la carpeta `backend/`:
 
@@ -142,3 +142,14 @@ Desde `backend/` (en Windows, `.venv/Scripts/python`). Las pruebas usan una base
 ```
 
 La prueba de punta a punta del portal (`tests/e2e_portal.py`) levanta la API con una base desechable y la recorre con Chrome sin ventana, como el jurado. Necesita Google Chrome; el comando está al inicio del archivo. Su resultado está en `docs/evidencias/solicitud-automatica/`.
+
+## 10. Respaldo, restauración y verificación de controles
+
+```bash
+.venv/bin/python respaldo.py crear                          # copia en data/respaldos/
+.venv/bin/python respaldo.py listar
+.venv/bin/python respaldo.py restaurar data/respaldos/<archivo>.db   # con la API detenida
+.venv/bin/python tests/verificar_controles.py               # los 8 controles de seguridad y auditoría
+```
+
+El procedimiento completo está en el [README](../README.md) y los controles en [controles-auditoria.md](controles-auditoria.md).
