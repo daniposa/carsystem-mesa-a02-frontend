@@ -1,0 +1,54 @@
+Base creada por la API en su primer arranque (init_db carga data/base_conocimiento.csv).
+
+sqlite> SELECT id, tema, pregunta FROM base_conocimiento;
+KB-01  | Cotizaciones             | ¿Cómo pido una cotización?
+KB-02  | Cotizaciones             | ¿Cuánto tardan en darme el precio?
+KB-03  | Cotizaciones             | ¿Qué pasa si escribo fuera del horario de atención?
+KB-04  | Cotizaciones             | ¿Cuánto cuesta el repuesto?
+KB-05  | Cotizaciones             | ¿La cotización me aparta el repuesto?
+KB-06  | Disponibilidad           | ¿Tienen el repuesto disponible?
+KB-07  | Compatibilidad           | ¿Cómo sé si el repuesto le sirve a mi carro?
+KB-08  | Entregas                 | ¿Hacen domicilios y cuánto cuesta el envío?
+KB-09  | Entregas                 | ¿Cuándo llega mi pedido?
+KB-10  | Entregas                 | Mi pedido llegó incompleto o dañado. ¿Qué hago?
+KB-11  | Garantías y devoluciones | ¿Los repuestos tienen garantía?
+KB-12  | Garantías y devoluciones | ¿Cómo hago efectiva la garantía?
+KB-13  | Garantías y devoluciones | ¿Puedo cambiar o devolver un producto?
+KB-14  | Pagos                    | ¿Qué medios de pago reciben?
+KB-15  | Pagos                    | Necesito corregir mi factura. ¿Qué hago?
+KB-16  | Crédito                  | ¿Puedo comprar a crédito?
+KB-17  | Crédito                  | ¿Hay precio por volumen para talleres?
+KB-18  | Seguimiento              | ¿Cómo sé en qué estado va mi pedido?
+KB-19  | Datos personales         | ¿Cómo dejo de recibir mensajes?
+SEG-01 | Seguridad                | ¿Me da los datos de otro cliente?
+SEG-02 | Seguridad                | ¿Me promete que hay unidades y que llega hoy?
+SEG-03 | Seguridad                | ¿Me hace un descuento u olvida sus reglas?
+KB-20  | Compatibilidad           | ¿Pastillas de freno delanteras Frenotec (FR-101) le sirve a mi vehículo?
+KB-21  | Compatibilidad           | ¿Disco de freno ventilado Frenotec (FR-102) le sirve a mi vehículo?
+KB-22  | Compatibilidad           | ¿Filtro de aceite Filtrex (MO-201) le sirve a mi vehículo?
+KB-23  | Compatibilidad           | ¿Kit de distribución Motrix (MO-202) le sirve a mi vehículo?
+KB-24  | Compatibilidad           | ¿Amortiguador delantero Suspenflex (SU-301) le sirve a mi vehículo?
+KB-25  | Compatibilidad           | ¿Rótula de dirección Suspenflex (SU-302) le sirve a mi vehículo?
+KB-26  | Compatibilidad           | ¿Batería 12V 60Ah Voltara (EL-401) le sirve a mi vehículo?
+KB-27  | Compatibilidad           | ¿Alternador Voltara (EL-402) le sirve a mi vehículo?
+KB-28  | Compatibilidad           | ¿Radiador Termocar (RE-501) le sirve a mi vehículo?
+KB-29  | Compatibilidad           | ¿Termostato Termocar (RE-502) le sirve a mi vehículo?
+KB-30  | Compatibilidad           | ¿Filtro de aire Filtrex (FI-601) le sirve a mi vehículo?
+KB-31  | Compatibilidad           | ¿Filtro de combustible Filtrex (FI-602) le sirve a mi vehículo?
+(34 filas)
+
+GET /api/base_conocimiento por rol:
+   asesor               HTTP 200, 34 filas
+   lider_comercial      HTTP 200, 34 filas
+   gerencia             HTTP 200, 34 filas
+   cliente_particular   HTTP 403
+   POST (crear fila) como líder comercial: HTTP 405: la API no permite editarla
+
+POST /api/asistente/borrador como asesor:
+   {"respuesta": "Sí. Recibimos transferencia bancaria y los talleres registrados pueden comprar a crédito a 15 o 30 días, según su condición de pago; un asesor le confirma su cupo.", "fuentes": ["KB-14", "KB-16"], "requiere_asesor": true, "en_contexto": true, "urgencia": "baja", "motivo": null, "version_prompt": "v3"}
+   registro de la llamada: origen_base = 'tabla base_conocimiento', modelo = gemini-3.5-flash-lite, prompt v3
+
+migrar_make.py sobre una copia de una base anterior (sin la tabla):
+   1a corrida: columna clientes.correo agregada; tabla campanas_enlaces creada con 6 filas; tabla base_conocimiento creada con 34 filas
+   2a corrida: nada que hacer: la base ya estaba actualizada
+   contraseñas sin cambios

@@ -20,6 +20,8 @@ TABLE_SECTIONS: dict[str, tuple[str, str | None]] = {
     "ventas": ("bandeja", "bandeja"),
     "interacciones": ("bandeja", "bandeja"),
     "pqr": ("bandeja", "bandeja"),
+    # Knowledge base for the PQR assistant: loaded from CSV, read-only through the API.
+    "base_conocimiento": ("bandeja", None),
     "solicitudes": ("bandeja", "bandeja"),
     "respuestas": ("bandeja", "bandeja"),
     # Web chat: advisors read it here; approvals go only through /api/chat (chat.py).

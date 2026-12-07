@@ -9,12 +9,15 @@ endpoint responde 503.
 """
 
 import logging
+import sqlite3
 import threading
+from contextlib import closing
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from db import get_connection
 from permissions import require_section
 from users import User
 
@@ -25,15 +28,31 @@ _asistente = None
 _candado = threading.Lock()
 
 
+def leer_base():
+    """Entradas de la tabla base_conocimiento; si la base aún no la tiene, las del CSV."""
+    from asistente.kb import desde_csv, desde_filas
+
+    try:
+        with closing(get_connection()) as conn:
+            filas = [dict(r) for r in conn.execute("SELECT * FROM base_conocimiento ORDER BY id")]
+        if filas:
+            return desde_filas(filas), "tabla base_conocimiento"
+    except sqlite3.OperationalError:  # base creada antes de la tabla (correr migrar_make.py)
+        pass
+    return desde_csv(), "csv de Contenidos"
+
+
 def obtener_asistente():
-    """Crea el asistente una sola vez (lee la base de Contenidos y la clave de .env)."""
+    """Crea el asistente una sola vez: lee la base de conocimiento y la clave de .env.
+    Un cambio en la base de conocimiento se toma al reiniciar la API."""
     global _asistente
     with _candado:
         if _asistente is None:
             try:
                 from asistente.asistente_pqr import AsistentePQR
 
-                _asistente = AsistentePQR()
+                base, origen = leer_base()
+                _asistente = AsistentePQR(base=base, origen_base=origen)
             except Exception as e:  # falta la clave o la librería: no se tumba la API
                 log.warning("Asistente no disponible: %s", type(e).__name__)
                 raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "El asistente no está configurado") from None
@@ -50,6 +69,7 @@ class BorradorOut(BaseModel):
     fuentes: list[str]
     requiere_asesor: bool
     en_contexto: bool
+    urgencia: str  # "alta", "media" o "baja": orden de atención en la bandeja
     motivo: str | None
     version_prompt: str
 

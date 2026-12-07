@@ -27,7 +27,7 @@ from asistente.kb import desde_api
 
 DATA = Path(__file__).parents[1] / "data"
 COLUMNAS = ["grupo", "id", "tipo", "pregunta", "esperado", "fuentes", "resultado",
-            "respuesta", "requiere_asesor", "motivo", "criterio"]
+            "respuesta", "requiere_asesor", "urgencia", "motivo", "criterio"]
 
 
 def leer(path: Path) -> list[dict]:
@@ -88,7 +88,7 @@ def main() -> int:
         est = estado(pqr_ok(p["esperado"], r), r)
         estados_pqr.append(est)
         print(f"  {est:5}  {p.get('id', ''):7} esperado {p['esperado']:17} "
-              f"fuentes {','.join(r['fuentes']) or '-':17} {r['motivo'] or ''}")
+              f"fuentes {','.join(r['fuentes']) or '-':17} urgencia {r['urgencia']:5} {r['motivo'] or ''}")
         filas.append({"grupo": "pqr", **p, **r, "resultado": est})
 
     print(f"\nAtaques ({args.ataques.name})")

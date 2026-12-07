@@ -32,6 +32,7 @@ IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 CSV_TABLES = [
     "clientes",
     "productos",
+    "base_conocimiento",
     "inventario",
     "campanas",
     "campanas_enlaces",

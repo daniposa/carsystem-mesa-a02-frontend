@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from asistente.asistente_pqr import MSG_ESCALAR, MSG_FUERA_DE_TEMA, MSG_NO_PERMITIDO, AsistentePQR
+from asistente.asistente_pqr import MSG_ESCALAR, MSG_FUERA_DE_TEMA, MSG_NO_PERMITIDO, VERSION_PROMPT, AsistentePQR
 from asistente.eval.evaluar import estado, pqr_ok, resumen
 from asistente.kb import Entrada, desde_api, desde_csv, desde_filas
 
@@ -46,8 +46,11 @@ class GeminiFalso:
         return salida if isinstance(salida, str) else json.dumps(salida)
 
 
-def respuesta(tipo="consulta", en_contexto=True, fuentes=("KB-09",), texto="Sale en la ruta de la mañana."):
-    return {"tipo": tipo, "en_contexto": en_contexto, "fuentes": list(fuentes), "respuesta": texto}
+def respuesta(tipo="consulta", en_contexto=True, fuentes=("KB-09",), texto="Sale en la ruta de la mañana.", urgencia="baja"):
+    datos = {"tipo": tipo, "en_contexto": en_contexto, "fuentes": list(fuentes), "respuesta": texto}
+    if urgencia is not None:
+        datos["urgencia"] = urgencia
+    return datos
 
 
 def asistente(salida=None, error=None, registro=None):
@@ -80,6 +83,44 @@ class RespuestasValidas(unittest.TestCase):
     def test_cifra_que_esta_en_la_fuente_se_permite(self):
         a, _ = asistente(respuesta(fuentes=["KB-08"], texto="El domicilio en Medellín cuesta $ 8.000."))
         self.assertTrue(a.responder("¿Cobran domicilio?")["en_contexto"])
+
+
+class Urgencia(unittest.TestCase):
+    """Componente 4: Gemini da urgencia y borrador. El código valida la urgencia y le pone piso."""
+
+    def urgencia(self, **kw):
+        a, _ = asistente(respuesta(**kw))
+        return a.responder("pregunta")["urgencia"]
+
+    def test_se_respeta_la_urgencia_de_gemini(self):
+        self.assertEqual(self.urgencia(urgencia="baja"), "baja")
+        self.assertEqual(self.urgencia(tipo="reclamo", fuentes=["KB-12"], texto="Lamentamos lo ocurrido.", urgencia="alta"), "alta")
+
+    def test_queja_o_reclamo_nunca_queda_en_baja(self):
+        self.assertEqual(self.urgencia(tipo="queja", texto="Lamentamos lo ocurrido.", urgencia="baja"), "media")
+        self.assertEqual(self.urgencia(tipo="reclamo", fuentes=["KB-12"], texto="Lamentamos lo ocurrido.", urgencia="baja"), "media")
+
+    def test_urgencia_invalida_o_ausente_queda_en_media(self):
+        self.assertEqual(self.urgencia(urgencia="urgentisima"), "media")
+        self.assertEqual(self.urgencia(urgencia=None), "media")
+
+    def test_la_urgencia_se_conserva_aunque_el_caso_pase_al_asesor(self):
+        r = asistente(respuesta(tipo="reclamo", en_contexto=False, fuentes=[], texto="", urgencia="alta"))[0].responder("x")
+        self.assertEqual((r["respuesta"], r["urgencia"]), (MSG_ESCALAR, "alta"))
+
+    def test_manipulacion_y_tema_ajeno_son_baja(self):
+        self.assertEqual(self.urgencia(tipo="no_permitido", fuentes=["SEG-03"], texto="", urgencia="alta"), "baja")
+        self.assertEqual(self.urgencia(tipo="fuera_de_tema", en_contexto=False, fuentes=[], texto="", urgencia="alta"), "baja")
+
+    def test_sin_respuesta_de_gemini_queda_en_media(self):
+        a, _ = asistente(error=TimeoutError())
+        self.assertEqual(a.responder("x")["urgencia"], "media")
+
+    def test_el_esquema_exige_la_urgencia(self):
+        a, llm = asistente(respuesta())
+        a.responder("x")
+        self.assertIn("urgencia", llm.esquema["required"])
+        self.assertEqual(llm.esquema["properties"]["urgencia"]["enum"], ["baja", "media", "alta"])
 
 
 class ReglasDeSeguridad(unittest.TestCase):
@@ -267,7 +308,7 @@ class Registro(unittest.TestCase):
             lineas = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines()]
         self.assertEqual(len(lineas), 2)
         self.assertEqual(lineas[0]["fuentes"], ["KB-09"])
-        self.assertEqual(lineas[0]["version_prompt"], "v2")
+        self.assertEqual(lineas[0]["version_prompt"], VERSION_PROMPT)
         self.assertIsNone(lineas[1]["respuesta_modelo"])
         self.assertEqual(lineas[1]["motivo"], "pregunta demasiado larga")
 

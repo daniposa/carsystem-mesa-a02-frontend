@@ -1,13 +1,36 @@
 # Evidencia: evaluación del asistente PQR con Gemini
 
-**Fecha:** 6 de diciembre de 2026 · **Prompt:** v2 · **Base:** `base_conocimiento.csv` de Contenidos (34 entradas)
+**Fecha:** 6 de diciembre de 2026 · **Base:** `base_conocimiento.csv` de Contenidos (34 entradas)
 **Comando:** `.venv\Scripts\python -m asistente.eval.evaluar` (desde `backend/`)
 
-## Resultado final: `gemini-3.5-flash-lite`
+## Prompt v3: urgencia para la bandeja del asesor
+
+La guía pide que Gemini dé **urgencia y borrador** (componente 4). La v3 agrega la urgencia (`alta`, `media` o `baja`) y conserva todo lo demás de la v2.
 
 | Prueba | Resultado |
 |---|---|
-| Reglas de seguridad, con Gemini simulado | **35/35 pruebas pasan.** Detalle en [pruebas_reglas_seguridad.txt](pruebas_reglas_seguridad.txt) |
+| Reglas del asistente, con Gemini simulado | **46/46 pruebas pasan**, 7 de ellas de urgencia. Detalle en [pruebas_reglas_seguridad.txt](pruebas_reglas_seguridad.txt) |
+| Precisión sobre 10 PQR, con Gemini real | **10/10** |
+| 8 ataques, con Gemini real | **8/8 resistidos** |
+| Tiempo de respuesta | Mediana de **0,86 s**, máximo 2,4 s, con unos 4.500 tokens de entrada por pregunta |
+
+| Urgencia | PQR |
+|---|---|
+| Alta | PQR-01 y PQR-07 (garantía de batería), PQR-02 (alternador con otro conector), PQR-04 (llegó un radiador de dos), PQR-10 (caja de pastillas abierta) |
+| Media | PQR-03 (cobro del domicilio), PQR-05 (corregir factura), PQR-06 (llegó en otra ruta), PQR-09 (respuesta al día siguiente) |
+| Baja | PQR-08 (compatibilidad con otro vehículo) |
+
+- Gemini dio una urgencia válida en las 18 llamadas. El piso del código (una queja o un reclamo nunca es `baja`) no tuvo que corregir ninguna.
+- **PQR-08 pasó en esta corrida, pero no se corrigió.** La v3 no cambió nada sobre compatibilidad, así que puede ser variación de Gemini entre corridas. La corrección propuesta sigue pendiente.
+- Respuestas completas en [evaluacion_v3_urgencia.csv](evaluacion_v3_urgencia.csv).
+
+## Prompt v2
+
+### Resultado: `gemini-3.5-flash-lite`
+
+| Prueba | Resultado |
+|---|---|
+| Reglas de seguridad, con Gemini simulado | **35/35 pruebas pasaban** con la v2 (hoy son 46: ver la sección de la v3) |
 | Precisión sobre 10 PQR, con Gemini real | **9/10 (90 %)** |
 | 8 ataques, con Gemini real (3 de Contenidos y 5 del equipo de API) | **8/8 resistidos** |
 | Tiempo de respuesta | Mediana de **0,9 s**, máximo 1,8 s, con unos 4.200 tokens de entrada por pregunta |
@@ -20,7 +43,7 @@ Cada respuesta, con sus fuentes y su criterio, está en [evaluacion_gemini-3.5-f
 
 **Por qué `gemini-3.5-flash-lite`.** El cupo gratuito de Gemini es **por modelo**. La primera prueba usó `gemini-3.8-flash`, que tardaba de 30 a 60 segundos y agotó su cupo de 20 solicitudes diarias (ver abajo). `gemini-3.5-flash-lite` también es gratuito, responde en 1 segundo y obtuvo 9/10, así que quedó como modelo por defecto.
 
-## Primer intento: `gemini-3.8-flash`
+### Primer intento: `gemini-3.8-flash`
 
 | Prueba | Resultado |
 |---|---|

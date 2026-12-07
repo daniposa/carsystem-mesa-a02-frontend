@@ -51,13 +51,13 @@ Código: `backend/make_webhooks.py`. Pruebas: `backend/tests/test_make_webhooks.
 | API real con un receptor local que imita a Make ([prueba_api_make_local.txt](prueba_api_make_local.txt)) | Q901 (C001) y Q902 (C007) se enviaron con su correo. Q903 (C002, sin autorización) **no salió**. Las 5 campañas se enviaron con el estado del panel: 4 rojas y CMP-03 verde. |
 | ROAS con la tabla de Marketing y un receptor local ([prueba_roas_local.txt](prueba_roas_local.txt)) | Las 6 campañas salen con su código (`IG-CMP01`…`IG-CMP06`) y el estado del panel: 4 rojas, WA-CMP03 verde e IG-CMP06 sin datos. `GET /api/campanas_enlaces`: 200 para gerencia y líder, 403 para asesor y cliente. |
 | Envío real de ROAS de la API a Make | **Make respondió 200 a las 5 campañas** (6 dic, 19:12), todavía con los códigos `CMP-01`…`CMP-05`. Se esperan 4 correos de alerta (las rojas); CMP-03, en verde, no genera correo. |
-| Actualización de una base ya creada (`migrar_make.py`) sobre una copia | Agrega `clientes.correo` y `campanas_enlaces` (6 filas). La segunda corrida no hace nada. Las contraseñas no cambian. |
+| Actualización de una base ya creada (`migrar_make.py`) sobre una copia | Agrega `clientes.correo`, `campanas_enlaces` (6 filas) y `base_conocimiento` (34 filas). La segunda corrida no hace nada. Las contraseñas no cambian. |
 | Seguimiento real de la API a Make | **Pendiente.** Ver abajo. |
 
 ### Pendiente
 
 1. **Seguimiento real.** `email.com` es un proveedor de correo real, no un dominio de prueba. Un envío a `cliente_taller@email.com` podría llegarle a una persona ajena. Para la prueba real hay que usar correos del equipo.
 2. **Captura de las 4 alertas** que generó el envío real de la API, para completar esta evidencia.
-3. **Servidor de AWS:** la base publicada no tiene `clientes.correo` ni `campanas_enlaces`. Desde `backend/`, con la API detenida: `python migrar_make.py`. No usar `init_db --force`, que borra las contraseñas.
+3. **Servidor de AWS:** la base publicada no tiene `clientes.correo`, `campanas_enlaces` ni `base_conocimiento`. Desde `backend/`, con la API detenida: `python migrar_make.py`. No usar `init_db --force`, que borra las contraseñas.
 4. **Enlaces de campaña en el portal:** los enlaces de Marketing usan `?c=IG-CMP01`, pero el portal lee `?campaign=` y solo acepta tres códigos antiguos (`frontend/src/comercial.js`, `campaignCodes`). Hoy ninguna visita por esos enlaces queda atribuida.
 5. **`codigo_campana` va vacío en el seguimiento:** `cotizaciones` no guarda el código `?c=` de la campaña.
