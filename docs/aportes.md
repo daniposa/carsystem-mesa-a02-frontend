@@ -16,11 +16,11 @@ git log --all --author="<nombre o usuario>" --name-only
 | Integrante | GitHub | Frente | Commits | Ramas |
 |---|---|---|---|---|
 | Daniela Posada Gil | daniposa | Integración, backend (API y base de datos) | 14 | `api/*`, `integracion/frontend_backend`, `marketing/docs_y_campanas` |
-| Carolina White Restrepo | caro7w-gif | LLM/IA, marketing | 6 | `asistente/llm-pqr` |
+| Carolina White Restrepo | caro7w-gif | LLM/IA, automatización de E-Commerce | 6 | `asistente/llm-pqr` |
 | Brayan Aguirre Palacio | TH-Manager | Frontend (en pareja con Santiago) | 5 | `frontend/v1.2-integration`, `frontend/v1.4-final`, `frontend/v1.5` |
 | Santiago Sánchez | Santi0215 | Frontend (en pareja con Brayan) | 0 (sus aportes están en los commits de Brayan) | `frontend/v1.2-integration`, `frontend/v1.4-final`, `frontend/v1.5` |
 | Carlos Enrique Gómez | caego | Cloud (nube y despliegue) | 0 | `cloud/` |
-| Cristina Tamayo Ossa | crisitamayo77 | Marketing | 0 | `marketing/docs_y_campanas` |
+| Cristina Tamayo Ossa | crisitamayo77 | Marketing y contenido de E-Commerce | 0 | `marketing/docs_y_campanas` |
 
 ## Detalle de aportes
 
@@ -37,7 +37,7 @@ git log --all --author="<nombre o usuario>" --name-only
 | Instrucciones de arranque y creación de la clave secreta | Ejecución reproducible | `a337a81` · `docs/instrucciones.md` |
 | Subida al repositorio de los archivos de marketing hechos por Cristina Tamayo (ver su sección) | 8 · Frente de negocio | `73d8952`, `a44124f` · `docs/evidencias/panel-campanas-v2.xlsx`, `docs/evidencias/cartera-rfm-carsystem.xlsx`, `docs/evidencias/marketing.md` |
 
-### Carolina White Restrepo · LLM/IA y marketing
+### Carolina White Restrepo · LLM/IA y automatización de E-Commerce
 
 | Aporte | Componente de la guía | Evidencia |
 |---|---|---|
@@ -58,6 +58,11 @@ Brayan y Santiago hicieron juntos todo el trabajo del frontend. Los commits sali
 | Versión v1.4: portal comercial y panel de administración, estilos y logo | 4 · Bandeja del asesor; 6 · Tablero | `2386599`, `e636703` · `carsystem-comercial.html`, `carsystem-admin.html` |
 | Versión v1.5: conexión de la interfaz con la API | Interfaz servida por la API | `b47e053` · `backend/frontend/src/api.js` |
 | Pantallas publicadas en el MVP: [portal de clientes](https://18-214-36-199.sslip.io/) y [portal administrador](https://18-214-36-199.sslip.io/carsystem-admin.html) | 1–6 · Flujo | MVP en funcionamiento |
+| Automatización de E-Commerce: regla de precio en la API (descuento RFM 5/3/5/0 %, oferta de inauguración del 10 % del 7 al 31 de diciembre de 2026, se aplica el mayor y nunca baja del margen mínimo de 25 %) y consulta de precio para el asesor | 8 · E-Commerce (regla por segmento y oferta) | `backend/precios.py` · `GET /api/precios/{sku}` · [reglas y casos](ecommerce.md) |
+| Cotización automática desde el portal: con existencias, la API envía precio y vigencia por correo y registra los segundos; sin existencias, la solicitud pasa a la bandeja del asesor. Guarda el código `?c=` y la autorización de la Ley 1581 | 2 · Solicitud; 3 · Respuesta | `backend/solicitud_publica.py` · [evidencia](evidencias/solicitud-automatica/README.md) |
+| Pruebas automáticas: 8 casos de precio (P6: la oferta no baja del margen) y revisión del margen en las 12 referencias, solicitud pública y prueba de punta a punta del portal | 8 · E-Commerce; 2–3 · Flujo | `backend/tests/test_precios.py`, `backend/tests/test_solicitud_publica.py`, `backend/tests/e2e_portal.py` · [resultado](evidencias/ecommerce/pruebas_precios.txt) |
+| Punto de reorden contra el conteo físico (INV-01) y cartera RFM cargada en la base para la regla de precio | 8 · E-Commerce | `backend/data/ecommerce/punto-reorden.csv`, `backend/data/rfm_clientes.csv` (tabla `rfm_clientes`) |
+| Subida al repositorio del contenido de E-Commerce hecho por Cristina Tamayo (ver su sección) | 8 · Frente de negocio | `76ba974` · `docs/evidencias/canva/` |
 
 ### Carlos Enrique Gómez · Cloud
 
@@ -75,10 +80,11 @@ Brayan y Santiago hicieron juntos todo el trabajo del frontend. Los commits sali
 | Base de conocimiento probada: 31 preguntas + 3 reglas contra la manipulación | 8 · Contenidos (base de conocimiento) | `73d8952` (subido por Daniela) · `backend/data/marketing/base-conocimiento-probada.xlsx`, `backend/data/base_conocimiento.csv` (cargado en la tabla `base_conocimiento`) |
 | Escenarios de Make: seguimiento (máx. 2 mensajes, SALIR) y alerta de ROAS | 8 · Marketing digital | _Pendiente: capturas en `docs/evidencias/marketing/make/`_ |
 | Informe de negocio: lectura del tablero, conversión por segmento y recomendación de Marketing | Informe de negocio | _Pendiente: `docs/negocio.md`_ |
-| Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | Enlaces de Canva en `docs/negocio.md` · bocetos y embudo de referencia en `docs/evidencias/canva/` |
+| Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | `76ba974` (subido por Carolina) · enlaces de Canva en `docs/negocio.md` · embudo y bocetos en `docs/evidencias/canva/` |
+| Diagrama del recorrido del cliente por segmento (taller y particular, de la entrada con `?c=` al seguimiento en Make) y plantillas de Canva | 8 · E-Commerce | `76ba974` (subido por Carolina) · `docs/evidencias/canva/REFERENCIA-diagrama-recorrido-cliente.pdf` · [plantillas en Drive](https://drive.google.com/drive/folders/1b1o2_-y9fJzN7xRlUtL34tCEoczjVmni?usp=sharing) |
 
 ## Notas
 
-- Algunos archivos se subieron desde la cuenta de otra persona: el trabajo de marketing de Cristina Tamayo lo subió Daniela Posada en los commits `73d8952` y `a44124f`, por eso esos commits aparecen a nombre de Daniela. El trabajo de frontend de Santiago Sánchez está en los commits de Brayan Aguirre, porque lo hicieron en pareja.
+- Algunos archivos se subieron desde la cuenta de otra persona: el trabajo de marketing de Cristina Tamayo lo subió Daniela Posada en los commits `73d8952` y `a44124f`, por eso esos commits aparecen a nombre de Daniela. El contenido de E-Commerce de Cristina (recorrido del cliente, embudo y bocetos) lo subió Carolina White en `76ba974`. El trabajo de frontend de Santiago Sánchez está en los commits de Brayan Aguirre, porque lo hicieron en pareja.
 - Las filas marcadas como _Pendiente_ se completan con el commit cuando el archivo esté en el repositorio.
 - El uso de IA en el código y los textos se declara en la nota de IA del repositorio.
