@@ -75,7 +75,7 @@ Brayan y Santiago hicieron juntos todo el trabajo del frontend. Los commits sali
 | Base de conocimiento probada: 31 preguntas + 3 reglas contra la manipulación | 8 · Contenidos (base de conocimiento) | `73d8952` (subido por Daniela) · `backend/data/marketing/base-conocimiento-probada.xlsx`, `backend/data/base_conocimiento.csv` (cargado en la tabla `base_conocimiento`) |
 | Escenarios de Make: seguimiento (máx. 2 mensajes, SALIR) y alerta de ROAS | 8 · Marketing digital | _Pendiente: capturas en `docs/evidencias/marketing/make/`_ |
 | Informe de negocio: lectura del tablero, conversión por segmento y recomendación de Marketing | Informe de negocio | _Pendiente: `docs/negocio.md`_ |
-| Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | _Pendiente: imágenes en `docs/evidencias/` y enlaces de Canva en `docs/negocio.md`_ |
+| Embudo y 3 piezas del lanzamiento IG-CMP06, hechas en Canva | 8 · Lanzamiento de la nueva imagen | Enlaces de Canva en `docs/negocio.md` · bocetos y embudo de referencia en `docs/evidencias/canva/` |
 
 ## Notas
 
