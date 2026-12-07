@@ -6,7 +6,7 @@
 - Con 20 % menos, la inversión baja de $3.215.540 a $2.572.432. Se pausa CMP-01 (frenos, pauta), que tiene ROAS 0,09.
 - Se mantienen el lanzamiento IG-CMP06, WA-CMP03 (talleres, ROAS 12,9, la única sobre su umbral), IG-CMP02, GG-CMP04 y RS-CMP05. Estas tres últimas siguen como piloto medido.
 - El ROAS estimado sube de 1,93 a 2,39.
-- El lanzamiento trajo **[n] cotizaciones** y **[v] ventas** al [fecha y hora del corte].
+- El lanzamiento IG-CMP06 todavía no trae cotizaciones ni ventas: en el embudo del panel v2 aparece «sin resultados aún» (— → — → —). Se mide con `?c=IG-CMP06`. Evidencia: [embudo por campaña](evidencias/canva/REFERENCIA-mkt-embudo-campanas-base.pdf).
 
 **Pasos para verificarlo**
 1. **Código desde el enlace.** Abra `https://18-214-36-199.sslip.io/?c=IG-CMP06` y envíe una solicitud con un cliente ficticio. El código debe quedar guardado en la solicitud, en la cotización y en la venta. Evidencia: `docs/evidencias/marketing/codigo-campana-IG-CMP06.png` [por agregar].
