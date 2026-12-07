@@ -426,8 +426,10 @@ const CATS = [
   {name:'Refrigeración', sku:'RE-501', note:'Radiadores y termostatos'}, {name:'Filtros', sku:'FI-601', note:'Aceite, aire y combustible'},
 ];
 const F = {marca:'', modelo:'', anio:'', cat:'', q:'', sort:'rel', stock:false, brands:new Set()};
-const campaignCodes = {'WA-TALLER-DIFUSION':'Difusión WhatsApp talleres','IG-PART-FRENOS':'Pauta Instagram frenos','GG-TODOS-PERFIL':'Perfil de Google'};
-const rawCampaign = new URLSearchParams(location.search).get('campaign');
+// Códigos de campaña de Marketing (?c=CANAL-CMPnn, tabla campanas_enlaces). La API vuelve a validar el código.
+const campaignCodes = {'IG-CMP01':'Pauta Instagram frenos', 'IG-CMP02':'Pauta Instagram y Facebook baterías', 'WA-CMP03':'Difusión WhatsApp talleres',
+  'GG-CMP04':'Perfil de Google', 'RS-CMP05':'Contenido orgánico', 'IG-CMP06':'Lanzamiento de la nueva imagen'};
+const qs = new URLSearchParams(location.search), rawCampaign = (qs.get('c') || qs.get('campaign') || '').trim().toUpperCase();
 const activeCampaign = Object.hasOwn(campaignCodes, rawCampaign) ? rawCampaign : null;
 const vehLabel = () => F.marca && F.modelo ? `${F.marca} ${F.modelo}${F.anio ? ' ' + F.anio : ''}` : null;
 
@@ -621,22 +623,53 @@ function requestQuote(prefill) {
   const name = el('input', {placeholder:'Ej. Cliente demo', required:true, maxlength:80, value: u ? u.name : ''});
   const segment = el('select', {}, el('option', {selected: !isTaller()}, 'Particular'), el('option', {selected: isTaller()}, 'Taller'));
   const vehicle = el('input', {placeholder:'Marca, modelo y año', required:true, maxlength:100, value: vehLabel() || (u && u.vehicle ? u.vehicle.join(' ') : '')});
-  const product = el('input', {placeholder:'Repuesto o referencia', required:true, maxlength:120, value: typeof prefill === 'string' ? prefill : ''});
+  // El repuesto se elige de la lista: la API necesita la referencia (SKU) para calcular el precio.
+  const pre = typeof prefill === 'string' ? (PRODUCTS.find((p) => prefill.toUpperCase().includes(p.sku)) || {}).sku : null;
+  const product = el('select', {required:true}, el('option', {value:'', selected: !pre}, 'Elija el repuesto'),
+    ...PRODUCTS.map((p) => el('option', {value:p.sku, selected: p.sku === pre}, `${p.name} · ${p.sku}`)));
   const qty = el('input', {type:'number', min:1, max:1000, value:1, required:true});
+  const email = el('input', {type:'email', maxlength:120, autocomplete:'email', placeholder:'correo@ejemplo.co', value: u && u.email ? u.email : ''});
   const check = el('input', {type:'checkbox', required:true});
-  const form = el('form', {class:'form', onsubmit: (e) => { e.preventDefault();
-    const item = {id:'S-' + (900 + state.items.length), ch:'Chat web', client: u && u.client ? u.client : null, who: name.value.trim(), origin: activeCampaign ? campaignCodes[activeCampaign] : 'Sitio web', cmp: activeCampaign || 'WEB', motive:'Solicitud de cotización', arrived: nowMin,
-      sku: (PRODUCTS.find((p) => product.value.toUpperCase().includes(p.sku)) || {}).sku || null, qty: Number(qty.value), veh: vehicle.value.trim(), msgs:[{from:'cliente', t: segment.value + ' · ' + product.value.trim()}], status:'Nueva', respondedAt:null, quote:null, result:null, loss:null, autoAck: !isOpen()};
-    state.items.unshift(item); commit();
-    openModal('Solicitud recibida', [el('div', {class:'alert alert-ok'}, `Solicitud ${item.id} registrada.`),
-      el('p', {}, isOpen() ? 'Le confirmamos disponibilidad y precio en máximo 60 minutos en horario de atención.' : 'Recibimos su solicitud. Le respondemos desde las 8:00 a. m. del siguiente día hábil.'),
-      el('p', {class:'small muted'}, 'Demo: la solicitud aparece en la bandeja del portal administrativo con su origen.'), el('button', {class:'btn btn-ghost', onclick: closeModal}, 'Cerrar')]);
+  const err = el('p', {class:'alert alert-bad', hidden:true, role:'alert'});
+  const send = el('button', {class:'btn btn-primary btn-block', type:'submit'}, 'Enviar solicitud');
+  // Copia local para la demo de este navegador (seguimiento y bandeja de demostración), como antes.
+  const keepLocal = (id) => {
+    const item = {id, ch:'Chat web', client: u && u.client ? u.client : null, who: name.value.trim(), origin: activeCampaign ? campaignCodes[activeCampaign] : 'Sitio web', cmp: activeCampaign || 'WEB', motive:'Solicitud de cotización', arrived: nowMin,
+      sku: product.value || null, qty: Number(qty.value), veh: vehicle.value.trim(), msgs:[{from:'cliente', t: segment.value + ' · ' + (bySku(product.value) || {name: product.value}).name}], status:'Nueva', respondedAt:null, quote:null, result:null, loss:null, autoAck: !isOpen()};
+    state.items.unshift(item); commit(); return item;
+  };
+  const form = el('form', {class:'form', onsubmit: async (e) => { e.preventDefault();
+    err.hidden = true; send.disabled = true; send.textContent = 'Enviando…';
+    const body = {cliente_nombre: name.value.trim(), tipo_cliente: segment.value, sku: product.value, cantidad: Number(qty.value),
+      vehiculo: vehicle.value.trim() || null, correo: email.value.trim() || null, codigo_campana: activeCampaign, acepta_ley1581: check.checked};
+    let r;
+    try {
+      r = await CarsystemSession.api('/api/publico/solicitud', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    } catch (ex) {
+      send.disabled = false; send.textContent = 'Enviar solicitud';
+      if (ex.status && ex.status < 500) { err.textContent = ex.status === 429 ? ex.message : 'Revise los datos del formulario.'; err.hidden = false; return; }
+      // Sin backend (página abierta como archivo) o error del servidor: queda solo en la demo local.
+      const item = keepLocal('S-' + (900 + state.items.length));
+      openModal('Solicitud recibida', [el('div', {class:'alert alert-warn'}, `Solicitud ${item.id} guardada solo en este navegador.`),
+        el('p', {}, 'No pudimos conectar con el servidor. Un asesor la verá en la bandeja de la demo.'), el('button', {class:'btn btn-ghost', onclick: closeModal}, 'Cerrar')]);
+      return;
+    }
+    keepLocal('S-' + r.solicitud_id);
+    const lines = r.automatica
+      ? [el('div', {class:'alert alert-ok'}, `Cotización ${r.solicitud_id}: ${cop(r.precio_unitario)} por unidad · total ${cop(r.total)}.`),
+         el('p', {}, `Vigente hasta el ${r.vigencia_hasta.split('-').reverse().join('/')}. ${r.correo === 'enviando' ? 'Le enviamos la cotización a ' + body.correo + '.' : 'Guarde este número de cotización.'}`),
+         el('p', {class:'small muted'}, 'La cotización no aparta unidades. Un asesor confirma la compatibilidad antes del despacho.')]
+      : [el('div', {class:'alert alert-ok'}, `Solicitud ${r.solicitud_id} registrada.`),
+         el('p', {}, isOpen() ? 'No hay existencias suficientes. Un asesor le confirma disponibilidad y precio en máximo 60 minutos en horario de atención.' : 'No hay existencias suficientes. Un asesor le responde desde las 8:00 a. m. del siguiente día hábil.')];
+    openModal(r.automatica ? 'Cotización lista' : 'Solicitud recibida', [...lines,
+      r.codigo_campana ? el('p', {class:'small muted'}, 'Campaña: ' + r.codigo_campana) : null, el('button', {class:'btn btn-ghost', onclick: closeModal}, 'Cerrar')]);
   }},
-    el('p', {class:'alert alert-steel'}, 'Use datos ficticios. Esta solicitud no se envía a un servidor.'),
+    el('p', {class:'alert alert-steel'}, 'Use datos ficticios en las pruebas.'),
     activeCampaign ? el('p', {class:'small muted'}, 'Campaña: ' + activeCampaign) : null,
-    el('div', {class:'form-2'}, el('label', {class:'f'}, 'Nombre de prueba', name), el('label', {class:'f'}, 'Tipo de cliente', segment)),
+    el('div', {class:'form-2'}, el('label', {class:'f'}, 'Nombre', name), el('label', {class:'f'}, 'Tipo de cliente', segment)),
     el('label', {class:'f'}, 'Vehículo', vehicle), el('div', {class:'form-2'}, el('label', {class:'f'}, 'Repuesto', product), el('label', {class:'f'}, 'Cantidad', qty)),
-    el('label', {class:'check'}, check, el('span', {}, 'Entiendo que esta es una simulación sin datos reales.')), el('button', {class:'btn btn-primary btn-block', type:'submit'}, 'Enviar solicitud'));
+    el('label', {class:'f'}, 'Correo para recibir el precio', email),
+    el('label', {class:'check'}, check, el('span', {}, 'Autorizo a Carsystem a tratar mis datos para responder esta solicitud (Ley 1581 de 2012).')), err, send);
   openModal('Pedir cotización', [el('p', {class:'muted'}, 'Respondemos en máximo 60 minutos en horario de atención.'), form]);
 }
 

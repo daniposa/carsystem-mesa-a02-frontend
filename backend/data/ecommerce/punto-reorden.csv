@@ -1,0 +1,13 @@
+sku,producto,vendidas_jul_sep,demanda_diaria,tiempo_reposicion_dias,stock_seguridad (stock_minimo),punto_reorden,stock_registrado,stock_fisico,diferencia,pedir_ya (fisico <= punto)
+FR-101,Pastillas de freno delanteras,6,0.065,3,15,16,28,12,-16,Sí
+FR-102,Disco de freno ventilado,3,0.033,5,6,7,12,9,-3,No
+MO-201,Filtro de aceite,8,0.087,7,20,21,65,18,-47,Sí
+MO-202,Kit de distribución,21,0.228,7,4,6,7,8,1,No
+SU-301,Amortiguador delantero,0,0.0,7,8,8,19,11,-8,No
+SU-302,Rótula de dirección,10,0.109,3,8,9,22,10,-12,No
+EL-401,Batería 12V 60Ah,20,0.217,10,8,11,9,7,-2,Sí
+EL-402,Alternador,2,0.022,7,2,3,4,5,1,No
+RE-501,Radiador,10,0.109,10,4,6,8,6,-2,Sí
+RE-502,Termostato,8,0.087,10,10,11,34,12,-22,No
+FI-601,Filtro de aire,12,0.13,10,15,17,45,15,-30,Sí
+FI-602,Filtro de combustible,13,0.141,3,10,11,31,14,-17,No

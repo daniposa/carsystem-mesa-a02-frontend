@@ -1,0 +1,28 @@
+Regresión: todas las pruebas del backend y del asistente (LLM) · 2026-12-06 22:10
+Para comprobar que la solicitud pública y la regla de precio no dañaron nada existente.
+
+== backend/tests (precios, solicitud pública, avisos a Make)
+Ran 41 tests in 2.158s
+
+OK
+
+== backend/asistente/tests (asistente de PQR con Gemini; Gemini simulado, sin gastar cuota)
+Ran 48 tests in 0.077s
+
+OK
+
+== Migración sobre una copia de una base anterior (data/carsystem.db de esta máquina)
+-- primera corrida
+columna clientes.correo agregada
+columna inventario.imagen agregada
+columna solicitudes.vehiculo agregada
+columna solicitudes.correo agregada
+columna respuestas.correo_estado agregada
+tabla campanas_enlaces creada con 6 filas
+tabla base_conocimiento creada con 34 filas
+tabla rfm_clientes creada con 12 filas
+-- segunda corrida
+nada que hacer: la base ya estaba actualizada
+-- la API arranca con la base migrada y responde
+POST /api/publico/solicitud 201 {'automatica': True, 'precio_unitario': 42000, 'codigo_campana': 'WA-CMP03', 'correo': 'sin_correo'}
+GET /api/catalogo 200

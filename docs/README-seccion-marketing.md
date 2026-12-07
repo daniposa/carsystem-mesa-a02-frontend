@@ -9,8 +9,8 @@
 - El lanzamiento IG-CMP06 todavía no trae cotizaciones ni ventas: en el embudo del panel v2 aparece «sin resultados aún» (— → — → —). Se mide con `?c=IG-CMP06`. Evidencia: [embudo por campaña](evidencias/canva/REFERENCIA-mkt-embudo-campanas-base.pdf).
 
 **Pasos para verificarlo**
-1. **Código desde el enlace.** Abra `https://18-214-36-199.sslip.io/?c=IG-CMP06` y envíe una solicitud con un cliente ficticio. El código debe quedar guardado en la solicitud, en la cotización y en la venta. Evidencia: `docs/evidencias/marketing/codigo-campana-IG-CMP06.png` [por agregar].
-   - **Pendiente en el MVP (6 dic):** el portal lee `?campaign=` y no `?c=`, y `cotizaciones` y `ventas` no tienen columna de código. Hasta corregirlo, este paso no se cumple.
+1. **Código desde el enlace.** Abra `https://18-214-36-199.sslip.io/?c=IG-CMP06` y envíe una solicitud con un cliente ficticio. El formulario muestra «Campaña: IG-CMP06» y la API guarda el código en la solicitud (`solicitudes.codigo_campana`). Evidencia: [formulario con la campaña](evidencias/solicitud-automatica/E2E-01-formulario-campana-IG-CMP06.png) y [bandeja con el código](evidencias/solicitud-automatica/E2E-04-bandeja-asesor.png).
+   - **Pendiente en el MVP (6 dic):** `cotizaciones` y `ventas` todavía no tienen columna de código. Al cerrar una solicitud como venta, el código se lee de la solicitud.
    - Los códigos, enlaces y QR de cada campaña están en `backend/data/campanas_enlaces.csv` (tabla `campanas_enlaces`).
 2. **Cotizaciones del lanzamiento.** En el tablero, filtre el código IG-CMP06. Las cotizaciones y las ventas de ese código son la respuesta a la segunda parte de la pregunta.
 3. **ROAS, embudo y costo máximo por venta.** Están en `docs/evidencias/panel-campanas-v2.xlsx`, en las hojas Campanas y Parametros.

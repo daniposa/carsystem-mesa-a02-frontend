@@ -1,0 +1,22 @@
+Pruebas de la regla de precio (E-Commerce) · 2026-12-06 22:10 · sobre el commit d2399eb más los cambios de esta entrega
+Comando, desde backend/: .venv/Scripts/python -m unittest tests.test_precios -v
+
+test_la_oferta_empieza_el_7_de_diciembre (tests.test_precios.CasosDePrecio.test_la_oferta_empieza_el_7_de_diciembre) ... ok
+test_los_descuentos_no_se_suman (tests.test_precios.CasosDePrecio.test_los_descuentos_no_se_suman) ... ok
+test_p1_descuento_de_segmento_margen_alto (tests.test_precios.CasosDePrecio.test_p1_descuento_de_segmento_margen_alto) ... ok
+test_p2_el_piso_corta_el_descuento_del_alternador (tests.test_precios.CasosDePrecio.test_p2_el_piso_corta_el_descuento_del_alternador) ... ok
+test_p3_descuento_intermedio (tests.test_precios.CasosDePrecio.test_p3_descuento_intermedio) ... ok
+test_p4_segmento_no_reconocido_paga_lista (tests.test_precios.CasosDePrecio.test_p4_segmento_no_reconocido_paga_lista) ... ok
+test_p5_oferta_de_inauguracion_vigente (tests.test_precios.CasosDePrecio.test_p5_oferta_de_inauguracion_vigente) ... ok
+test_p6_oferta_no_baja_del_margen_minimo (tests.test_precios.CasosDePrecio.test_p6_oferta_no_baja_del_margen_minimo) ... ok
+test_p7_ultimo_dia_de_la_oferta_todavia_aplica (tests.test_precios.CasosDePrecio.test_p7_ultimo_dia_de_la_oferta_todavia_aplica) ... ok
+test_p8_oferta_vencida_vuelve_a_lista (tests.test_precios.CasosDePrecio.test_p8_oferta_vencida_vuelve_a_lista) ... ok
+test_cartera_rfm_cargada (tests.test_precios.ConLaBase.test_cartera_rfm_cargada) ... ok
+test_los_8_casos_del_csv_con_lista_y_costo_de_la_base (tests.test_precios.ConLaBase.test_los_8_casos_del_csv_con_lista_y_costo_de_la_base) ... ok
+test_ningun_precio_baja_del_margen_minimo (tests.test_precios.ConLaBase.test_ningun_precio_baja_del_margen_minimo) ... ok
+test_sku_inexistente (tests.test_precios.ConLaBase.test_sku_inexistente) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.366s
+
+OK

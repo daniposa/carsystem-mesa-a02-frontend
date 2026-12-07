@@ -58,6 +58,6 @@ Código: `backend/make_webhooks.py`. Pruebas: `backend/tests/test_make_webhooks.
 
 1. **Seguimiento real.** `email.com` es un proveedor de correo real, no un dominio de prueba. Un envío a `cliente_taller@email.com` podría llegarle a una persona ajena. Para la prueba real hay que usar correos del equipo.
 2. **Captura de las 4 alertas** que generó el envío real de la API, para completar esta evidencia.
-3. **Servidor de AWS:** la base publicada no tiene `clientes.correo`, `campanas_enlaces` ni `base_conocimiento`. Desde `backend/`, con la API detenida: `python migrar_make.py`. No usar `init_db --force`, que borra las contraseñas.
+3. **Servidor de AWS:** la base publicada no tiene `clientes.correo`, `campanas_enlaces`, `base_conocimiento` ni `rfm_clientes`. Desde `backend/`, con la API detenida: `python migrar_make.py`. No usar `init_db --force`, que borra las contraseñas.
 4. **Enlaces de campaña en el portal:** los enlaces de Marketing usan `?c=IG-CMP01`, pero el portal lee `?campaign=` y solo acepta tres códigos antiguos (`frontend/src/comercial.js`, `campaignCodes`). Hoy ninguna visita por esos enlaces queda atribuida.
 5. **`codigo_campana` va vacío en el seguimiento:** `cotizaciones` no guarda el código `?c=` de la campaña.

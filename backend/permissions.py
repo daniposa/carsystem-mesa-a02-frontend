@@ -28,6 +28,8 @@ TABLE_SECTIONS: dict[str, tuple[str, str | None]] = {
     "ventas_cruzadas": ("bandeja", "bandeja"),
     # Everyone with catalog access reads products; only gerencia changes prices.
     "productos": ("catalogo", "precios"),
+    # RFM portfolio (E-Commerce): only gerencia sees it (guide, section 4). Loaded from CSV.
+    "rfm_clientes": ("tablero_gerencial", None),
     # Contains costs, so only bodega (edits) and gerencia (reads).
     "inventario": ("inventario_ajuste", "inventario_ajuste"),
     # Historical marketing data: read-only.

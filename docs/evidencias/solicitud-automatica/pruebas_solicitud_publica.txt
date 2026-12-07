@@ -1,0 +1,24 @@
+Solicitud pública y respuesta automática · 2026-12-06 22:10
+Comando, desde backend/: .venv/Scripts/python -m unittest tests.test_solicitud_publica -v
+El correo usa un servidor SMTP falso: ninguna prueba envía correos reales.
+
+test_codigo_desconocido_queda_sin_canal (tests.test_solicitud_publica.SolicitudPublica.test_codigo_desconocido_queda_sin_canal) ... ok
+test_codigo_en_minusculas_se_reconoce (tests.test_solicitud_publica.SolicitudPublica.test_codigo_en_minusculas_se_reconoce) ... ok
+test_con_existencias_responde_precio_y_vigencia_y_guarda_el_codigo (tests.test_solicitud_publica.SolicitudPublica.test_con_existencias_responde_precio_y_vigencia_y_guarda_el_codigo) ... ok
+test_envia_el_correo_cuando_smtp_esta_configurado (tests.test_solicitud_publica.SolicitudPublica.test_envia_el_correo_cuando_smtp_esta_configurado) ... ok
+test_fuera_de_la_oferta_cobra_lista (tests.test_solicitud_publica.SolicitudPublica.test_fuera_de_la_oferta_cobra_lista) ... ok
+test_la_oferta_no_baja_del_margen_minimo (tests.test_solicitud_publica.SolicitudPublica.test_la_oferta_no_baja_del_margen_minimo) ... ok
+test_la_vigencia_no_pasa_del_fin_de_la_oferta (tests.test_solicitud_publica.SolicitudPublica.test_la_vigencia_no_pasa_del_fin_de_la_oferta) ... ok
+test_las_solicitudes_del_lanzamiento_se_pueden_contar (tests.test_solicitud_publica.SolicitudPublica.test_las_solicitudes_del_lanzamiento_se_pueden_contar) ... ok
+test_limite_de_solicitudes_por_direccion (tests.test_solicitud_publica.SolicitudPublica.test_limite_de_solicitudes_por_direccion) ... ok
+test_rechaza_datos_invalidos_sin_guardar_nada (tests.test_solicitud_publica.SolicitudPublica.test_rechaza_datos_invalidos_sin_guardar_nada) ... ok
+test_si_el_correo_falla_la_solicitud_igual_queda_respondida (tests.test_solicitud_publica.SolicitudPublica.test_si_el_correo_falla_la_solicitud_igual_queda_respondida) ... No se pudo enviar el correo de la respuesta 21: OSError
+ok
+test_sin_autorizacion_ley_1581_no_se_guarda (tests.test_solicitud_publica.SolicitudPublica.test_sin_autorizacion_ley_1581_no_se_guarda) ... ok
+test_sin_correo_responde_en_pantalla (tests.test_solicitud_publica.SolicitudPublica.test_sin_correo_responde_en_pantalla) ... ok
+test_sin_existencias_va_a_la_bandeja (tests.test_solicitud_publica.SolicitudPublica.test_sin_existencias_va_a_la_bandeja) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.925s
+
+OK

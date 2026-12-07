@@ -30,6 +30,7 @@ IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 # Load order matters: each table comes after the tables its foreign keys point to.
 CSV_TABLES = [
     "clientes",
+    "rfm_clientes",
     "productos",
     "base_conocimiento",
     "inventario",

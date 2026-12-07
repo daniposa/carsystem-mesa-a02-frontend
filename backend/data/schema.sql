@@ -34,6 +34,24 @@ CREATE TABLE clientes (
     correo                  TEXT             -- para el seguimiento por Make (solo con autorización)
 );
 
+-- Cartera RFM de E-Commerce (data/rfm_clientes.csv): segmento y descuento por cliente.
+-- Solo la ve gerencia (sección tablero_gerencial). precios.py lee de aquí el segmento.
+CREATE TABLE rfm_clientes (
+    cliente_id        TEXT PRIMARY KEY REFERENCES clientes(cliente_id),
+    tipo              TEXT CHECK (tipo IN ('Taller','Particular')),
+    dias_sin_comprar  INTEGER CHECK (dias_sin_comprar >= 0),
+    n_ventas          INTEGER CHECK (n_ventas >= 0),
+    ingresos_cop      INTEGER CHECK (ingresos_cop >= 0),
+    puntaje_r         INTEGER CHECK (puntaje_r BETWEEN 1 AND 3),
+    puntaje_f         INTEGER CHECK (puntaje_f BETWEEN 1 AND 3),
+    puntaje_m         INTEGER CHECK (puntaje_m BETWEEN 1 AND 3),
+    codigo_rfm        TEXT,
+    total_rfm         INTEGER,
+    segmento          TEXT NOT NULL CHECK (segmento IN ('Campeones','Leales','Por recuperar','Nuevos u ocasionales')),
+    descuento         REAL NOT NULL CHECK (descuento BETWEEN 0 AND 0.10),
+    autoriza_contacto TEXT CHECK (autoriza_contacto IN ('Sí','No'))
+);
+
 CREATE TABLE productos (
     sku                   TEXT PRIMARY KEY,
     producto              TEXT NOT NULL,
@@ -318,7 +336,9 @@ CREATE TABLE solicitudes (
     acepta_ley1581 INTEGER NOT NULL CHECK (acepta_ley1581 IN (0,1)),  -- debe ser 1 para continuar
     estado         TEXT NOT NULL DEFAULT 'abierta'
                      CHECK (estado IN ('abierta','cotizada','ganada','perdida')),
-    motivo         TEXT                   -- motivo al cerrar (componente 5)
+    motivo         TEXT,                  -- motivo al cerrar (componente 5)
+    vehiculo       TEXT,                  -- marca, modelo y año que escribe el cliente
+    correo         TEXT                   -- a donde la API envía la cotización automática
 );
 
 -- KPI 1 (tiempo) y KPI 2 (% automáticas)
@@ -329,7 +349,8 @@ CREATE TABLE respuestas (
     precio_calculado INTEGER CHECK (precio_calculado >= 0),
     vigencia_hasta   TEXT,
     enviada_en       TEXT NOT NULL DEFAULT (datetime('now')),
-    segundos_respuesta INTEGER CHECK (segundos_respuesta >= 0)
+    segundos_respuesta INTEGER CHECK (segundos_respuesta >= 0),
+    correo_estado    TEXT CHECK (correo_estado IN ('enviado','no_configurado','error','sin_correo'))
 );
 
 -- KPI 5 (recuperadas) y KPI 9 (A/B del recordatorio)
