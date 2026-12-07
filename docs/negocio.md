@@ -42,7 +42,7 @@ La guía no enumera los cinco criterios de aceptación. El equipo fijó estos ci
 | GG-CMP04 Perfil de Google | $359.710 (est.) | 2 | $179.855 | 1,65 | Rojo |
 | RS-CMP05 Orgánico | $913.110 (est.) | 2 | $456.555 | 1,28 | Rojo |
 | IG-CMP01 Frenos, pauta | $650.000 | 1 | $650.000 | 0,09 | Rojo |
-| [IG-CMP06 Lanzamiento](https://18-214-36-199.sslip.io/?c=IG-CMP06) | $221.360 (plan) | [v] | [ ] | [x] | [ ] |
+| [IG-CMP06 Lanzamiento](https://18-214-36-199.sslip.io/?c=IG-CMP06) | $221.360 (plan) | 0 | — | — | Sin resultados aún: se mide con `?c=IG-CMP06` |
 | **Total** | **$3.215.540** | **11** | **$292.322** | **1,93** | |
 
 *El total incluye la inversión planeada del lanzamiento, que aún no tiene ventas. (est.) = costo en horas del equipo a $27.670 por hora (referencia del mercado, no del expediente), porque esas campañas registran inversión 0.*
@@ -82,10 +82,10 @@ La base tiene 31 preguntas y 3 reglas de seguridad. La recuperación falla en PQ
 
 | Disciplina | Presupuesto | Mensaje | Segmento | Firma |
 |---|---|---|---|---|
-| Marketing digital | Con 20 % menos, pausar IG-CMP01 y mantener el lanzamiento y WA-CMP03. Baterías, Google y orgánico siguen como piloto medido con `?c=`, porque están bajo el equilibrio. El lanzamiento trajo [n] cotizaciones y [v] ventas | «La pieza correcta, a tiempo. Le confirmamos disponibilidad y precio.» Sin promesas de minutos ni de stock | Ampliar la difusión a talleres a crédito que autorizaron: 54,1 % de conversión y ROAS 12,9 | Cristy Tamayo · 6/12/2026 |
+| Marketing digital | Con 20 % menos, pausar IG-CMP01 y mantener el lanzamiento y WA-CMP03. Baterías, Google y orgánico siguen como piloto medido con `?c=`, porque están bajo el equilibrio. El lanzamiento todavía no trae cotizaciones ni ventas (sin resultados en el panel v2) | «La pieza correcta, a tiempo. Le confirmamos disponibilidad y precio.» Sin promesas de minutos ni de stock | Ampliar la difusión a talleres a crédito que autorizaron: 54,1 % de conversión y ROAS 12,9 | Cristy Tamayo · 6/12/2026 |
 | Contenidos digitales | Sostener el lanzamiento con el plan de 8 horas del equipo ($221.360) y no abrir piezas nuevas hasta medir IG-CMP06 | Titular «La pieza correcta, a tiempo.» y recordatorio con la versión ganadora del A/B: [A/B] | Particular de una compra: convierte 25,0 % y pierde por respuesta tardía, así que el mensaje promete confirmación de disponibilidad y precio, no rapidez | [nombre] · 6/12/2026 |
 | E-Commerce | Con margen real de 32,4 % y mínimo de 25 %, el descuento promedio no puede pasar de 9,9 %; la API aplica el piso por producto, así que ninguna oferta baja del margen | Oferta de inauguración [x] % con vigencia hasta [fecha], aplicada por la API | Por recuperar (C011, C005): 20,0 % de los ingresos sin compra reciente, con 5 % de la regla RFM | [nombre] · 6/12/2026 |
 
-**Enlaces de visualización (Canva, «Puede ver»):** [embudo](https://canva.link/rlwcm1b3cr30q0c) · [publicación](https://canva.link/9nd5wl547yj4k83) · [historia](https://canva.link/8syhk8c98a1198h) · [correo](https://canva.link/lnlo9bt32ngoeyg) · [fotos](https://canva.link/e1249vre9xjad8o). Fotos de Jae Park y Erik Mclean en Pexels, con la licencia de Pexels.
+**Enlaces de visualización (Canva, «Puede ver»):** [embudo](https://canva.link/rlwcm1b3cr30q0c) · [publicación](https://canva.link/9nd5wl547yj4k83) · [historia](https://canva.link/8syhk8c98a1198h) · [correo](https://canva.link/lnlo9bt32ngoeyg) · [fotos](https://canva.link/e1249vre9xjad8o) · [plantillas (Drive)](https://drive.google.com/drive/folders/1b1o2_-y9fJzN7xRlUtL34tCEoczjVmni?usp=sharing). Bocetos, embudo y recorrido del cliente de referencia: [`evidencias/canva/`](evidencias/canva/). Fotos de Jae Park y Erik Mclean en Pexels, con la licencia de Pexels.
 
 *Nota de IA: Claude (Anthropic) apoyó la redacción, los cálculos de conversión y la base de conocimiento con datos solo del expediente. Las cifras se verificaron contra los CSV, y las decisiones (umbral, margen, regla RFM y códigos) las tomó el equipo. Las piezas se diseñaron a mano en Canva, sin imágenes generadas por IA.*
