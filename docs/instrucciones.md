@@ -88,3 +88,57 @@ Cada tabla tiene los mismos endpoints. Por ejemplo, para `productos`:
 Las vistas son de solo lectura: `GET /api/views/{nombre}`, por ejemplo `/api/views/v_tasa_cierre`.
 
 Todas las rutas aparecen en `/docs`, agrupadas por tabla.
+
+## 6. Chat del portal comercial con aprobación del asesor
+
+El cliente escribe en el asistente del portal ("Escribir una pregunta"). Gemini propone una respuesta y un asesor la aprueba, la edita o la reemplaza en la bandeja (pestaña **Chat web**). El cliente solo ve lo que el asesor envía (control 8).
+
+| Método | Ruta | Quién |
+|---|---|---|
+| `POST` | `/api/chat/consultas` | Público: guarda la pregunta y pide el borrador a Gemini en segundo plano |
+| `GET` | `/api/chat/conversaciones/{token}` | Público: preguntas y respuestas ya aprobadas, nunca el borrador |
+| `POST` | `/api/chat/consultas/{id}/revision` | `asesor` y `lider_comercial`: `{"accion": "aprobar" \| "rechazar", "respuesta": "..."}` |
+| `GET` | `/api/consultas_chat` | Bandeja (solo lectura) |
+| `GET` | `/api/views/v_chat_revision` | Tablero comercial: % aprobadas sin cambios y minutos hasta la respuesta |
+
+- La tabla `consultas_chat` y la vista se crean solas al arrancar si la base no las tiene: no hace falta `--force`.
+- Sin `GEMINI_API_KEY` o sin `google-genai` instalado, la pregunta se guarda sin borrador y el asesor la redacta.
+- Límites, ajustables en `.env`: 5 preguntas por minuto por IP (`CHAT_LIMITE_MINUTO`) y 300 llamadas a Gemini al día (`CHAT_LIMITE_IA_DIARIO`).
+
+## 7. Cotización automática y precio (E-Commerce)
+
+Con existencias, el portal responde al instante con precio y vigencia, y la cotización sale por correo en segundo plano. Sin existencias, la solicitud pasa a la bandeja del asesor.
+
+| Método | Ruta | Quién |
+|---|---|---|
+| `GET` | `/api/portal/campanas/{codigo}` | Público: valida el código `?c=` del enlace contra `campanas_enlaces` |
+| `POST` | `/api/portal/solicitudes` | Público: guarda la solicitud con su código `?c=` y, con existencias, responde con precio y vigencia |
+| `GET` | `/api/precios/{sku}?cliente_id=` | Bandeja: precio, descuento y si se aplicó el piso; no muestra el segmento ni el costo |
+| `GET` | `/api/views/v_embudo_campana` | Tablero de Marketing: solicitudes, cotizadas, ventas, perdidas e ingresos por código `?c=` |
+
+- **Regla de precio** (`backend/precios.py`): descuento RFM de 5, 3, 5 o 0 %, u oferta de inauguración del 10 % del 7 al 31 de diciembre de 2026. Se aplica el mayor y nunca baja del margen mínimo de 25 %. La fecha la pone el servidor (hora de Colombia).
+- **Solo gerencia cambia precios** (`PATCH /api/productos/{sku}`, sección `precios`). Otro rol recibe 403.
+- **Código de campaña:** queda en `solicitudes.codigo_campana`. La cotización (`respuestas`) y la venta (solicitud `ganada`) lo toman de la solicitud.
+- **Correo:** llenar `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `SMTP_FROM` en `.env`. En Gmail se usa una contraseña de aplicación. Sin ellas, la cotización se registra igual y `respuestas.correo_estado` queda en `no_configurado`.
+- Detalle de las reglas, los 8 casos de precio y el punto de reorden: [`docs/ecommerce.md`](ecommerce.md).
+
+## 8. Actualizar una base que ya existe
+
+Al arrancar, la API crea las tablas y vistas nuevas que falten (por ejemplo `consultas_chat`, `compatibilidad`, `rfm_clientes` y `v_embudo_campana`), sin borrar datos. Para agregar las columnas y tablas de Make, E-Commerce y la base de conocimiento en el servidor, con la API detenida:
+
+```bash
+.venv/bin/python migrar_make.py
+```
+
+No use `init_db.py --force` en el servidor: borra las contraseñas.
+
+## 9. Pruebas
+
+Desde `backend/` (en Windows, `.venv/Scripts/python`). Las pruebas usan una base temporal y nunca envían correos reales ni avisos a Make.
+
+```bash
+.venv/bin/python -m unittest tests.test_precios tests.test_portal tests.test_integracion_ecommerce tests.test_make_webhooks -v
+.venv/bin/python -m unittest discover -s asistente/tests -t . -v
+```
+
+La prueba de punta a punta del portal (`tests/e2e_portal.py`) levanta la API con una base desechable y la recorre con Chrome sin ventana, como el jurado. Necesita Google Chrome; el comando está al inicio del archivo. Su resultado está en `docs/evidencias/solicitud-automatica/`.
